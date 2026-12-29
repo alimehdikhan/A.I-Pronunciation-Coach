@@ -180,7 +180,7 @@ export function AnswerFeedback({ view, compact = false }: { view: AnswerView; co
       <div className="grid gap-5 md:grid-cols-2">
         {workOn.length > 0 && (
           <div>
-            <SectionLabel icon={<ArrowCircleUpRightIcon weight="fill" />} className="mb-2.5">
+            <SectionLabel className="mb-2.5">
               Work on
             </SectionLabel>
             <ul className="space-y-2.5">
@@ -195,7 +195,7 @@ export function AnswerFeedback({ view, compact = false }: { view: AnswerView; co
         )}
         {wentWell.length > 0 && (
           <div>
-            <SectionLabel icon={<CheckCircleIcon weight="fill" />} className="mb-2.5">
+            <SectionLabel className="mb-2.5">
               Went well
             </SectionLabel>
             <ul className="space-y-2.5">
@@ -275,7 +275,7 @@ export function AnswerFeedback({ view, compact = false }: { view: AnswerView; co
 
       {view.slips.length > 0 && (
         <div>
-          <SectionLabel icon={<WaveformIcon weight="fill" />} className="mb-2.5">
+          <SectionLabel className="mb-2.5">
             Sounds that slipped
           </SectionLabel>
           <ul className="flex flex-wrap gap-2">

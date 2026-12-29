@@ -89,7 +89,7 @@ function AboutYou({ onDone }: { onDone: () => void }) {
         </Select>
       </div>
 
-      <Button size="lg" onClick={onDone} className="h-12 w-full rounded-xl text-[15px]">
+      <Button size="lg" onClick={onDone} className="h-12 w-full text-[15px]">
         Start practising
       </Button>
     </div>
@@ -151,7 +151,7 @@ export function OnboardingDialog() {
                 aria-label="Your name"
                 className="h-12 rounded-xl text-center text-[15px]"
               />
-              <Button type="submit" size="lg" disabled={!valid} className="mt-3 h-12 w-full rounded-xl text-[15px]">
+              <Button type="submit" size="lg" disabled={!valid} className="mt-3 h-12 w-full text-[15px]">
                 Continue
               </Button>
               <button

@@ -1,11 +1,11 @@
 import { describeSound } from '@/lib/plain'
-import { ArrowRightIcon, BarbellIcon, CheckCircleIcon, SparkleIcon, XCircleIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, CheckCircleIcon, SparkleIcon, XCircleIcon } from '@phosphor-icons/react'
 import { useMutation } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Panel, Pill, Segmented, SectionLabel } from '@/components/common'
+import { Panel, Segmented, SectionLabel } from '@/components/common'
 import { ListenDrill } from '@/components/drills/ListenDrill'
 import { RealListeners } from '@/components/listeners/RealListeners'
 import { PageHeader } from '@/components/layout/AppShell'
@@ -123,9 +123,8 @@ function PairChallenge({ phoneme }: { phoneme: PhonemeDetail }) {
   const allDone = total > 0 && passed === total
 
   return (
-    <Panel className="drill-item p-6 sm:p-8">
+    <Panel className="drill-item p-6 sm:p-8 lg:sticky lg:top-6">
       <SectionLabel
-        icon={<BarbellIcon weight="fill" />}
         action={
           <ScoreRing value={total ? (passed / total) * 100 : 0} size={40} stroke={4.5}>
             <span className="text-[11px] font-semibold tabular-nums">
@@ -134,9 +133,9 @@ function PairChallenge({ phoneme }: { phoneme: PhonemeDetail }) {
           </ScoreRing>
         }
       >
-        Minimal-pair challenge
+        Say the right word
       </SectionLabel>
-      <p className="-mt-2 mb-6 text-[15px] text-muted-foreground">
+      <p className="-mt-1 mb-6 max-w-[48ch] text-[15px] leading-relaxed text-muted-foreground">
         Listen to both words, then record the <span className="font-semibold text-good">green</span> one. The coach checks which word it heard.
       </p>
 
@@ -264,42 +263,40 @@ export default function DrillsPage() {
         }
       />
 
-      {mode !== 'listeners' && <div className="-mx-4 mb-8 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-        <div className="flex gap-3">
-          {isLoading &&
-            Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[92px] w-44 shrink-0 rounded-[22px]" />)}
-          {focusList.map((item) => {
-            const active = item.symbol === symbol
-            return (
-              <button
-                key={item.symbol}
-                type="button"
-                onClick={() => setParams(mode === 'listen' ? { sound: item.symbol, mode } : { sound: item.symbol })}
-                className={cn(
-                  'surface lift flex w-44 shrink-0 items-center gap-3 rounded-[22px] p-4 text-left',
-                  active && 'ring-ai',
-                )}
-              >
-                <span className="text-[30px] leading-none font-semibold" title={item.symbol}>
-                  {describeSound({ label: item.label, phoneme: item.symbol }).spelled}
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate text-[14px] font-semibold">
-                    {(item.label.split(' as in ')[1] ?? item.label).replace(/[“”"]/g, '')}
-                  </div>
-                  {item.count ? (
-                    <Pill tone="bad" className="mt-1 h-5 px-2 text-[11px]">
-                      {item.count} {item.count === 1 ? 'miss' : 'misses'}
-                    </Pill>
-                  ) : (
-                    <div className="truncate text-xs text-muted-foreground">Focus sound</div>
+      {mode !== 'listeners' && (
+        <div className="-mx-4 -mt-5 mb-0 overflow-x-auto px-4 py-5 [scrollbar-width:none]">
+          <div className="grid auto-cols-[minmax(168px,1fr)] grid-flow-col gap-3">
+            {isLoading && Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[84px] rounded-2xl" />)}
+            {focusList.map((item) => {
+              const active = item.symbol === symbol
+              return (
+                <button
+                  key={item.symbol}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setParams(mode === 'listen' ? { sound: item.symbol, mode } : { sound: item.symbol })}
+                  className={cn(
+                    'surface lift flex items-center gap-3.5 rounded-2xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                    active && 'picked',
                   )}
-                </div>
-              </button>
-            )
-          })}
+                >
+                  <span className="text-[34px] leading-none font-semibold tracking-[-0.03em]" title={item.symbol}>
+                    {describeSound({ label: item.label, phoneme: item.symbol }).spelled}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-semibold">
+                      {(item.label.split(' as in ')[1] ?? item.label).replace(/[“”"]/g, '')}
+                    </span>
+                    <span className="block truncate text-[13px] text-muted-foreground tabular-nums">
+                      {item.count ? `${item.count} ${item.count === 1 ? 'miss' : 'misses'}` : 'Focus sound'}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>}
+      )}
 
       {mode === 'listeners' ? (
         <RealListeners />
@@ -322,8 +319,8 @@ export default function DrillsPage() {
       ) : (
         !isLoading && (
           <div className="grid gap-5 lg:grid-cols-2">
-            <Skeleton className="h-96 rounded-[30px]" />
-            <Skeleton className="h-96 rounded-[30px]" />
+            <Skeleton className="h-96 rounded-3xl" />
+            <Skeleton className="h-96 rounded-3xl" />
           </div>
         )
       )}

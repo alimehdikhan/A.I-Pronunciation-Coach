@@ -1,9 +1,9 @@
-import { CheckCircleIcon, LockKeyIcon, MicrophoneIcon, PauseIcon, PlayIcon, SpinnerGapIcon, StopIcon, TrashIcon } from '@phosphor-icons/react'
+import { CheckCircleIcon, MicrophoneIcon, PauseIcon, PlayIcon, SpinnerGapIcon, StopIcon, TrashIcon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
-import { Panel, Pill, Segmented, SectionLabel } from '@/components/common'
+import { Panel, Segmented, SectionLabel } from '@/components/common'
 import { Day30 } from '@/components/progress/Day30'
 import { PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
@@ -61,7 +61,7 @@ function Comparison({ status, username }: { status: BaselineStatus; username: st
   const compare = latest.round !== first.round
   return (
     <Panel className="p-6 sm:p-8">
-      <SectionLabel icon={<PlayIcon weight="fill" />}>{compare ? 'Then and now' : 'Your baseline'}</SectionLabel>
+      <SectionLabel>{compare ? 'Then and now' : 'Your baseline'}</SectionLabel>
       <div className="mb-4 flex flex-wrap gap-3 text-[14px] text-muted-foreground">
         <span>
           Baseline {dateText(first.finished_at)}: <b className="text-foreground">{first.average ?? '—'}</b>
@@ -161,65 +161,91 @@ function FiveSentences({ tabs }: { tabs: ReactNode }) {
       />
       <div className="space-y-5">
         {isLoading || !status ? (
-          <Skeleton className="h-48 w-full rounded-[30px]" />
+          <Skeleton className="h-[27rem] w-full rounded-3xl" />
         ) : (
-          <Panel className="p-6 sm:p-8">
-            {index !== undefined && current?.due ? (
-              <div className="space-y-5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Pill tone="primary">{current.round === 0 ? 'Baseline' : `Re-recording ${current.round}`}</Pill>
-                  <span className="text-[14px] text-muted-foreground">
-                    Sentence {status.sentences.length - remaining.length + 1} of {status.sentences.length}
-                  </span>
-                </div>
-                {current.round === 0 && !round && (
-                  <label className="flex items-start gap-3 rounded-2xl bg-fill p-4 text-[14px] leading-relaxed">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                      className="mt-1 size-4 shrink-0 accent-[var(--primary)]"
-                    />
-                    <span>
-                      <LockKeyIcon size={16} weight="fill" className="mr-1 inline text-primary" />
-                      <b>Keep these recordings.</b> I agree that the app stores these five recordings (and later re-recordings of the same
-                      sentences) so I can hear my progress. Only I can play them, and I can delete them any time from this page or my
-                      Profile. Deleting my account deletes them too. (<Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>)
-                    </span>
-                  </label>
-                )}
-                <p className="headline text-[26px] sm:text-[30px]">{status.sentences[index]}</p>
-                <Button size="lg" className={cn('h-12 px-6', recording && 'bg-bad hover:bg-bad/90')} onClick={toggle} disabled={!canRecord || record.isPending}>
-                  {record.isPending ? (
-                    <>
-                      <SpinnerGapIcon className="motion-safe:animate-spin" /> Saving…
-                    </>
-                  ) : recording ? (
-                    <>
-                      <StopIcon weight="fill" /> Stop
-                    </>
-                  ) : (
-                    <>
-                      <MicrophoneIcon weight="fill" /> Record this sentence
-                    </>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <Panel className="flex flex-col p-6 sm:p-9 lg:min-h-[27rem]">
+              {index !== undefined && current?.due ? (
+                <>
+                  <p className="text-[14px] text-muted-foreground tabular-nums">
+                    {current.round === 0 ? 'Baseline' : `Re-recording ${current.round}`}, sentence {status.sentences.length - remaining.length + 1} of{' '}
+                    {status.sentences.length}
+                  </p>
+                  <p className="headline my-auto py-10 text-[32px] text-balance sm:text-[46px]">{status.sentences[index]}</p>
+                  {current.round === 0 && !round && (
+                    <label className="mb-5 flex cursor-pointer items-start gap-3 rounded-2xl bg-fill p-4 text-[14px] leading-relaxed text-pretty">
+                      <input
+                        type="checkbox"
+                        checked={consent}
+                        onChange={(e) => setConsent(e.target.checked)}
+                        className="mt-0.5 size-5 shrink-0 accent-[var(--primary-solid)]"
+                      />
+                      <span className="text-muted-foreground">
+                        <b className="text-foreground">Keep these recordings.</b> I agree that the app stores these five recordings (and later
+                        re-recordings of the same sentences) so I can hear my progress. Only I can play them, and I can delete them any time from this
+                        page or my Profile. Deleting my account deletes them too. (
+                        <Link to="/privacy" className="text-primary hover:underline">
+                          Privacy Policy
+                        </Link>
+                        )
+                      </span>
+                    </label>
                   )}
-                  <Kbd className="ml-1 hidden bg-white/20 text-white sm:inline-flex">Space</Kbd>
-                </Button>
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 text-[15px]">
-                <CheckCircleIcon size={24} weight="fill" className="shrink-0 text-good" />
-                <span>
-                  All done for now.{' '}
+                  <div>
+                    <Button
+                      size="lg"
+                      className={cn('h-14 px-8 text-[16px] max-sm:w-full', recording && 'bg-bad hover:bg-bad/90')}
+                      onClick={toggle}
+                      disabled={!canRecord || record.isPending}
+                    >
+                      {record.isPending ? (
+                        <>
+                          <SpinnerGapIcon className="motion-safe:animate-spin" /> Saving…
+                        </>
+                      ) : recording ? (
+                        <>
+                          <StopIcon weight="fill" /> Stop
+                        </>
+                      ) : (
+                        <>
+                          <MicrophoneIcon weight="fill" /> Record this sentence
+                        </>
+                      )}
+                      <Kbd className="ml-1 hidden bg-white/20 text-white sm:inline-flex">Space</Kbd>
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="my-auto">
+                  <CheckCircleIcon size={44} weight="fill" className="text-good" />
+                  <h2 className="headline mt-4 text-[30px] sm:text-[38px]">All done for now.</h2>
                   {current?.due_at && (
-                    <>
-                      Your next re-recording is due on <b>{dateText(current.due_at)}</b>.
-                    </>
+                    <p className="mt-3 text-[16px] text-muted-foreground">
+                      Your next re-recording is due on <b className="text-foreground">{dateText(current.due_at)}</b>.
+                    </p>
                   )}
-                </span>
-              </div>
-            )}
-          </Panel>
+                </div>
+              )}
+            </Panel>
+
+            <Panel className="p-6">
+              <SectionLabel className="mb-2">Your five sentences</SectionLabel>
+              <ol className="divide-y divide-border">
+                {status.sentences.map((sentence, i) => {
+                  const saved = !remaining.includes(i)
+                  const now = i === index && !!current?.due
+                  return (
+                    <li key={sentence} aria-current={now || undefined} className="flex gap-3 py-3.5 text-[15px] leading-snug">
+                      <span className="grid size-6 shrink-0 place-items-center text-[14px] text-subtle tabular-nums">
+                        {saved ? <CheckCircleIcon size={20} weight="fill" className="text-good" aria-label="Recorded" /> : i + 1}
+                      </span>
+                      <span className={cn('pt-0.5 text-pretty', now ? 'font-semibold' : 'text-muted-foreground')}>{sentence}</span>
+                    </li>
+                  )
+                })}
+              </ol>
+            </Panel>
+          </div>
         )}
 
         {status && <Comparison status={status} username={username} />}
@@ -230,7 +256,7 @@ function FiveSentences({ tabs }: { tabs: ReactNode }) {
               <div className="text-[15px] font-medium">Stored recordings: {status.stored_audio}</div>
               <div className="text-[13px] text-muted-foreground">Delete the audio at any time. Your scores stay.</div>
             </div>
-            <Button variant="secondary" className="rounded-xl" onClick={() => removeAudio.mutate()} disabled={removeAudio.isPending}>
+            <Button variant="secondary" onClick={() => removeAudio.mutate()} disabled={removeAudio.isPending}>
               <TrashIcon weight="bold" /> Delete stored audio
             </Button>
           </Panel>

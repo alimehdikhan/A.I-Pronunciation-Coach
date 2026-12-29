@@ -34,7 +34,7 @@ export function PracticeWriter({ username, phoneme }: { username: string; phonem
 
   return (
     <section className="surface p-6 sm:p-8">
-      <SectionLabel icon={<MagicWandIcon weight="fill" />}>Fresh sentences for {soundName(phoneme).text}</SectionLabel>
+      <SectionLabel>Fresh sentences for {soundName(phoneme).text}</SectionLabel>
       <p className="mb-4 text-[15px] text-muted-foreground">
         Your coach writes new sentences full of this sound, and each one is checked against the dictionary before you see it.
       </p>

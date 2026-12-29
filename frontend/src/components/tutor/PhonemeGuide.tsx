@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ArrowsLeftRightIcon, HandPointingIcon, LightbulbIcon, QuotesIcon, ShuffleIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, LightbulbIcon, } from '@phosphor-icons/react'
 import { useNavigate } from 'react-router'
 import { Pill } from '@/components/common'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ export function PhonemeTile({
   const sizes = {
     sm: 'size-10 text-xl rounded-[12px]',
     md: 'size-14 text-[28px] rounded-[16px]',
-    lg: 'size-[76px] text-[40px] rounded-[22px]',
+    lg: 'size-[76px] text-[40px] rounded-2xl',
   }
   return (
     <div
@@ -50,13 +50,10 @@ export function DifficultyDots({ level }: { level: number }) {
   )
 }
 
-function Section({ icon, title, children }: { icon: React.ReactNode; title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-7">
-      <h4 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-muted-foreground [&_svg]:size-4 [&_svg]:text-primary">
-        {icon}
-        {title}
-      </h4>
+      <h3 className="mb-2.5 text-[16px] font-semibold tracking-[-0.015em]">{title}</h3>
       {children}
     </section>
   )
@@ -116,12 +113,12 @@ export function PhonemeGuide({
         </div>
       )}
 
-      <Section icon={<HandPointingIcon weight="fill" />} title="How to make it">
+      <Section title="How to make it">
         <p className="text-[15px] leading-relaxed text-muted-foreground">{phoneme.placement}</p>
         <ol className="mt-4 space-y-3">
           {phoneme.steps.map((step, i) => (
             <li key={step} className="flex gap-3 text-[15px] leading-relaxed">
-              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-fill-strong text-xs font-semibold tabular-nums">
                 {i + 1}
               </span>
               <span>{step}</span>
@@ -131,7 +128,7 @@ export function PhonemeGuide({
       </Section>
 
       {!hidePairs && (
-      <Section icon={<ArrowsLeftRightIcon weight="bold" />} title="Words that sound alike">
+      <Section title="Words that sound alike">
         <p className="-mt-1 mb-3 text-[13px] text-subtle">Hear the difference, then say each pair aloud.</p>
         <div className="space-y-2">
           {phoneme.minimal_pairs.map((pair) => (
@@ -146,7 +143,7 @@ export function PhonemeGuide({
       )}
 
       {!compact && phoneme.common_substitutions.length > 0 && (
-        <Section icon={<ShuffleIcon weight="bold" />} title="Often confused with">
+        <Section title="Often confused with">
           <div className="flex flex-wrap gap-2">
             {phoneme.common_substitutions.map((symbol) => {
               const other = all?.find((p) => p.symbol === symbol)
@@ -171,7 +168,7 @@ export function PhonemeGuide({
         </Section>
       )}
 
-      <Section icon={<QuotesIcon weight="fill" />} title="Practise">
+      <Section title="Practise">
         <div className="flex flex-wrap gap-2">
           {phoneme.examples.map((word) => (
             <SpeakChip key={word} text={word} />

@@ -1,7 +1,7 @@
 import { useSoundName } from '@/lib/soundNames'
-import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, ListChecksIcon, LockKeyIcon, QuestionIcon, SparkleIcon, TrendDownIcon, TrendUpIcon, WaveformIcon, XCircleIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QuestionIcon, TrendDownIcon, TrendUpIcon, XCircleIcon } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState, Pill, SectionLabel } from '@/components/common'
@@ -67,23 +67,23 @@ const TREND = {
   new: { icon: null, label: 'New', tone: 'neutral' as const },
 }
 
-function SoundChip({ sound }: { sound: SoundMastery }) {
+/** One sound in the learner's list: how it is spelled, a word that has it, and how often it comes out right. */
+function SoundRow({ sound }: { sound: SoundMastery }) {
   const { spelled, word } = describeSound(sound)
   // Rounded down so 89.7% never reads "90%" beside a sound that is "solid" at 90%.
   const pct = Math.floor(sound.clean_rate * 100 + 1e-9)
-  const tone =
-    sound.status === 'solid' ? 'bg-good-soft text-good' : sound.status === 'needs_work' ? 'bg-bad-soft text-bad' : 'bg-fill text-foreground'
+  const bar = sound.status === 'solid' ? 'bg-good' : sound.status === 'needs_work' ? 'bg-bad' : 'bg-warn'
   return (
-    <div className={cn('flex min-w-[88px] flex-col items-center rounded-2xl px-3 py-2.5', tone)}>
-      <span className="text-[22px] leading-none font-semibold" title={sound.phoneme}>
-        {spelled}
+    <li className="grid grid-cols-[2.25rem_1fr_auto] items-center gap-x-3 py-2.5" title={`Right ${sound.clean} of ${sound.attempts} times`}>
+      <span className="text-[20px] leading-none font-semibold tracking-[-0.02em]">{spelled}</span>
+      <span className="min-w-0">
+        <span className="block truncate text-[13px] text-muted-foreground">{word ? `as in ${word}` : 'sound'}</span>
+        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-fill-strong" aria-hidden>
+          <span className={cn('block h-full origin-left rounded-full', bar)} style={{ transform: `scaleX(${pct / 100})` }} />
+        </span>
       </span>
-      {word && <span className="mt-0.5 text-[11px] opacity-70">as in {word}</span>}
-      <span className="mt-1 text-[13px] font-semibold tabular-nums">{sound.status === 'new' ? 'new' : `${pct}%`}</span>
-      <span className="text-[11px] opacity-70">
-        right {sound.clean} of {sound.attempts}
-      </span>
-    </div>
+      <span className="w-10 text-right text-[14px] font-semibold tabular-nums">{sound.status === 'new' ? 'New' : `${pct}%`}</span>
+    </li>
   )
 }
 
@@ -207,9 +207,9 @@ function Session({ plan, username }: { plan: CoachPlan; username: string }) {
   const before = focus.stats && focus.stats.attempts >= 3 ? focus.stats.clean_rate : null
 
   return (
-    <section className="surface p-6 sm:p-8">
+    <section className="surface flex flex-col p-6 sm:p-8 lg:min-h-[34rem]">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <SectionLabel className="mb-0" icon={<ListChecksIcon weight="fill" />}>Today&rsquo;s session</SectionLabel>
+        <SectionLabel className="mb-0">Today&rsquo;s session</SectionLabel>
         <ol className="flex items-center gap-1.5" aria-label="Session progress">
           {plan.session.map((s, i) => (
             <li key={s.kind}>
@@ -225,10 +225,10 @@ function Session({ plan, username }: { plan: CoachPlan; username: string }) {
         </ol>
       </div>
 
-      <div className="mb-1 text-[13px] font-semibold text-primary">
+      <div className="mb-1.5 text-[14px] text-muted-foreground tabular-nums">
         Step {index + 1} of {plan.session.length}
       </div>
-      <h3 className="headline text-[28px]">{step.title}</h3>
+      <h3 className="headline text-[28px] sm:text-[34px]">{step.title}</h3>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted-foreground">{step.instruction}</p>
 
       <div className="mt-6 space-y-3">
@@ -236,7 +236,7 @@ function Session({ plan, username }: { plan: CoachPlan; username: string }) {
           <ol className="space-y-2.5">
             {(step.steps ?? []).map((line, i) => (
               <li key={i} className="flex gap-3 text-[15px] leading-relaxed">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-white">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-fill-strong text-xs font-semibold tabular-nums">
                   {i + 1}
                 </span>
                 {line}
@@ -339,18 +339,18 @@ function Session({ plan, username }: { plan: CoachPlan; username: string }) {
         )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-        <Button variant="ghost" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-8">
+        <Button variant="ghost" className="-ml-3" disabled={index === 0} onClick={() => setIndex(index - 1)}>
           <ArrowLeftIcon weight="bold" /> Back
         </Button>
         {last ? (
-          <Button asChild size="lg" className="rounded-xl">
+          <Button asChild size="lg">
             <Link to="/practice">
               Back to practice <ArrowRightIcon weight="bold" />
             </Link>
           </Button>
         ) : (
-          <Button size="lg" className="rounded-xl" onClick={() => setIndex(index + 1)}>
+          <Button size="lg" onClick={() => setIndex(index + 1)}>
             {step.kind === 'words' || step.kind === 'sentence' ? 'Continue' : 'Next'} <ArrowRightIcon weight="bold" />
           </Button>
         )}
@@ -377,7 +377,6 @@ export default function CoachPage() {
     setRound((n) => n + 1)
   }, [queryClient, username, chosen])
 
-  const strongest = useMemo(() => plan?.strengths[0], [plan])
 
   if (!signedIn) {
     return (
@@ -413,8 +412,8 @@ export default function CoachPage() {
 
       {isLoading && (
         <div className="space-y-5">
-          <Skeleton className="h-44 w-full rounded-[30px]" />
-          <Skeleton className="h-72 w-full rounded-[30px]" />
+          <Skeleton className="h-44 w-full rounded-3xl" />
+          <Skeleton className="h-72 w-full rounded-3xl" />
         </div>
       )}
 
@@ -440,49 +439,43 @@ export default function CoachPage() {
 
       {plan && (
         <div className="space-y-5" key={round}>
-          <section className="surface p-6 sm:p-8">
-            <div className="flex flex-wrap items-start gap-6">
-              <div className="grid size-16 shrink-0 place-items-center rounded-[22px] bg-primary-soft sm:size-24 sm:rounded-[28px]">
-                <span className="text-[30px] leading-none font-semibold text-primary sm:text-[40px]">{describeSound({ label: plan.focus.label, phoneme: plan.focus.phoneme }).spelled}</span>
-              </div>
-              {/* At least 16rem wide, so on a phone the text drops under the tile instead of squeezing beside it. */}
-              <div className="min-w-[16rem] flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] font-semibold text-primary">Today&rsquo;s focus</span>
-                  {plan.focus.stats && TREND[plan.focus.stats.trend].icon && (
-                    <Pill tone={TREND[plan.focus.stats.trend].tone}>
-                      {TREND[plan.focus.stats.trend].icon} {TREND[plan.focus.stats.trend].label}
-                    </Pill>
-                  )}
-                </div>
-                <h2 className="headline mt-1 text-[26px]">{plan.focus.label || `/${plan.focus.phoneme}/`}</h2>
-                <p className="mt-3 flex gap-2.5 text-[16px] leading-relaxed">
-                  <SparkleIcon size={20} weight="fill" className="mt-0.5 shrink-0 text-primary" />
-                  <span>{plan.briefing.text}</span>
-                </p>
-                {plan.briefing.source === 'template' && (
-                  <p className="mt-1.5 ml-[30px] text-xs text-subtle">Written from your stats by the built-in coach.</p>
+          <section className="surface grid items-center gap-x-10 gap-y-5 p-6 sm:grid-cols-[auto_1fr] sm:p-9">
+            <span
+              aria-hidden
+              className="headline min-w-[1.1em] text-[88px] leading-[0.85] text-primary sm:text-center sm:text-[136px]"
+            >
+              {describeSound({ label: plan.focus.label, phoneme: plan.focus.phoneme }).spelled}
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h2 className="headline text-[26px] sm:text-[32px]">Today: {plan.focus.label || `/${plan.focus.phoneme}/`}</h2>
+                {plan.focus.stats && TREND[plan.focus.stats.trend].icon && (
+                  <Pill tone={TREND[plan.focus.stats.trend].tone}>
+                    {TREND[plan.focus.stats.trend].icon} {TREND[plan.focus.stats.trend].label}
+                  </Pill>
                 )}
               </div>
+              <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">{plan.briefing.text}</p>
+              {plan.briefing.source === 'template' && (
+                <p className="mt-3 text-[13px] text-subtle">Written from your stats by the built-in coach.</p>
+              )}
             </div>
           </section>
 
-          {plan.mastery.length > 0 && (
-            <section className="surface p-6 sm:p-8">
-              <SectionLabel icon={<WaveformIcon weight="fill" />}>Your sounds</SectionLabel>
-              <div className="flex flex-wrap gap-2.5">
-                {plan.mastery.map((sound) => (
-                  <SoundChip key={sound.phoneme} sound={sound} />
-                ))}
-              </div>
-              <p className="mt-4 text-xs text-subtle">
-                Clean rate over your recent attempts.
-                {strongest && ` Your strongest sound is ${describeSound(strongest).spelled}${describeSound(strongest).word ? ` as in ${describeSound(strongest).word}` : ''}.`}
-              </p>
-            </section>
-          )}
-
-          <Session plan={plan} username={username} key={`${plan.focus.phoneme}-${round}`} />
+          <div className={cn('grid gap-5', plan.mastery.length > 0 && 'lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start')}>
+            <Session plan={plan} username={username} key={`${plan.focus.phoneme}-${round}`} />
+            {plan.mastery.length > 0 && (
+              <section className="surface p-6">
+                <SectionLabel className="mb-2">Your sounds</SectionLabel>
+                <ul className="divide-y divide-border">
+                  {plan.mastery.map((sound) => (
+                    <SoundRow key={sound.phoneme} sound={sound} />
+                  ))}
+                </ul>
+                <p className="mt-3 text-[13px] text-pretty text-subtle">How often each one came out right in your recent attempts.</p>
+              </section>
+            )}
+          </div>
 
           <PracticeWriter username={username} phoneme={plan.focus.phoneme} key={`write-${plan.focus.phoneme}`} />
         </div>

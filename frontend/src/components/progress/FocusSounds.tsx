@@ -1,4 +1,4 @@
-import { ArrowRightIcon, TargetIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, } from '@phosphor-icons/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 import { Panel, SectionLabel } from '@/components/common'
@@ -16,7 +16,7 @@ export function FocusSounds({ sounds }: { sounds: SoundMastery[] }) {
   if (focus.length === 0) {
     return (
       <Panel className="progress-item p-6 sm:p-8">
-        <SectionLabel icon={<TargetIcon weight="fill" />}>What to practise next</SectionLabel>
+        <SectionLabel>What to practise next</SectionLabel>
         <p className="text-[15px] text-muted-foreground">Every sound you have tried is going well. Try a harder phrase to keep growing.</p>
       </Panel>
     )
@@ -24,7 +24,6 @@ export function FocusSounds({ sounds }: { sounds: SoundMastery[] }) {
   return (
     <Panel className="progress-item p-6 sm:p-8">
       <SectionLabel
-        icon={<TargetIcon weight="fill" />}
         action={
           <Button asChild size="sm">
             <Link to="/coach">
@@ -49,16 +48,16 @@ export function FocusSounds({ sounds }: { sounds: SoundMastery[] }) {
               <button
                 type="button"
                 onClick={() => openPhoneme(sound.phoneme)}
-                className="flex h-full w-full flex-col gap-3 rounded-2xl bg-fill p-4 text-left transition-colors hover:bg-fill-strong"
+                className="flex h-full w-full flex-col justify-between gap-6 rounded-2xl bg-fill p-5 text-left outline-none transition-colors hover:bg-fill-strong focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div>
-                  <div className="headline text-[26px] leading-none">{word || spelled}</div>
-                  <div className="mt-1 text-[13px] text-muted-foreground">
+                  <div className="headline text-[32px]">{word || spelled}</div>
+                  <div className="mt-1.5 text-[14px] text-muted-foreground">
                     the <b className="font-semibold text-foreground">{spelled}</b> sound
                   </div>
                 </div>
                 <div>
-                  <div className="h-2 overflow-hidden rounded-full bg-background/60">
+                  <div className="h-2 overflow-hidden rounded-full bg-fill-strong">
                     <motion.div
                       className={cn('h-full rounded-full', sound.status === 'needs_work' ? 'bg-bad' : 'bg-warn')}
                       initial={reduce ? false : { width: 0 }}

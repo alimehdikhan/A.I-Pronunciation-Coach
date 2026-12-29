@@ -1,23 +1,18 @@
 import {
   ArrowDownRightIcon,
   ArrowUpRightIcon,
-  CheckCircleIcon,
-  type Icon,
-  SparkleIcon,
-  TargetIcon,
-  TrendUpIcon,
-} from '@phosphor-icons/react'
+  } from '@phosphor-icons/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { describeSound } from '@/lib/plain'
 import type { SoundMastery } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useUI } from '@/store/ui'
 
-const STATUS: Record<SoundMastery['status'], { label: string; tone: string; Icon: Icon }> = {
-  needs_work: { label: 'Needs practice', tone: 'bg-bad-soft text-bad', Icon: TargetIcon },
-  getting_there: { label: 'Getting there', tone: 'bg-warn-soft text-warn', Icon: TrendUpIcon },
-  solid: { label: 'Got it', tone: 'bg-good-soft text-good', Icon: CheckCircleIcon },
-  new: { label: 'Just started', tone: 'bg-fill text-muted-foreground', Icon: SparkleIcon },
+const STATUS: Record<SoundMastery['status'], { label: string; tone: string }> = {
+  needs_work: { label: 'Needs practice', tone: 'text-bad' },
+  getting_there: { label: 'Getting there', tone: 'text-warn' },
+  solid: { label: 'Got it', tone: 'text-good' },
+  new: { label: 'Just started', tone: 'text-muted-foreground' },
 }
 
 /**
@@ -30,7 +25,7 @@ export function SoundMasteryGrid({ sounds }: { sounds: SoundMastery[] }) {
   const reduce = useReducedMotion()
   return (
     <>
-      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {sounds.map((s, index) => {
           const status = STATUS[s.status]
           const { spelled, word } = describeSound(s)
@@ -46,15 +41,14 @@ export function SoundMasteryGrid({ sounds }: { sounds: SoundMastery[] }) {
               <motion.button
                 type="button"
                 onClick={() => openPhoneme(s.phoneme)}
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                title={`Tap to see how to make the ${spelled} sound`}
-                className="group flex w-full flex-col gap-2 rounded-2xl bg-fill p-3 text-left transition-colors hover:bg-fill-strong"
+                whileTap={{ scale: 0.98 }}
+                title={`${s.attempts} ${s.attempts === 1 ? 'try' : 'tries'}. Tap to see how to make the ${spelled} sound`}
+                className="flex h-full w-full flex-col gap-3 rounded-2xl bg-fill p-4 text-left outline-none transition-colors hover:bg-fill-strong focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-baseline gap-2">
-                    <span className="text-[22px] leading-none font-medium">{spelled}</span>
-                    {word && <span className="truncate text-[12px] text-subtle">as in {word}</span>}
+                    <span className="text-[26px] leading-none font-semibold tracking-[-0.025em]">{spelled}</span>
+                    {word && <span className="truncate text-[13px] text-muted-foreground">as in {word}</span>}
                   </span>
                   {s.trend === 'improving' && (
                     <span className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-good">
@@ -67,7 +61,7 @@ export function SoundMasteryGrid({ sounds }: { sounds: SoundMastery[] }) {
                     </span>
                   )}
                 </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-background/60" aria-hidden>
+                <div className="h-1.5 overflow-hidden rounded-full bg-fill-strong" aria-hidden>
                   <motion.div
                     className={cn(
                       'h-full w-full origin-left rounded-full',
@@ -78,21 +72,16 @@ export function SoundMasteryGrid({ sounds }: { sounds: SoundMastery[] }) {
                     transition={{ delay: Math.min(0.5, index * 0.04) + 0.15, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[12px]">
-                  <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 font-medium', status.tone)}>
-                    <status.Icon size={12} weight="fill" />
-                    {status.label}
-                  </span>
-                  <span className="text-subtle tabular-nums">
-                    {percent}% right · {s.attempts} {s.attempts === 1 ? 'try' : 'tries'}
-                  </span>
+                <div className="mt-auto flex items-baseline justify-between gap-2 text-[13px]">
+                  <span className={cn('font-medium', status.tone)}>{status.label}</span>
+                  <span className="text-muted-foreground tabular-nums">{percent}%</span>
                 </div>
               </motion.button>
             </motion.li>
           )
         })}
       </ul>
-      <p className="mt-3 text-xs text-subtle">
+      <p className="mt-4 text-[13px] text-pretty text-subtle">
         The bar shows how often you say each sound correctly. The sounds that need the most practice are at the top. Tap one to see how to
         make it.
       </p>

@@ -29,9 +29,9 @@ export function ActivityCalendar({ days }: { days: { date: string; count: number
 
   return (
     <div>
-      <div className="flex gap-1 overflow-x-auto pb-1" role="img" aria-label={`${total} attempts on ${active} days in the last twelve weeks`}>
+      <div className="grid auto-cols-fr grid-flow-col gap-1 sm:gap-1.5" role="img" aria-label={`${total} attempts on ${active} days in the last twelve weeks`}>
         {columns.map((week, w) => (
-          <div key={w} className="flex flex-col gap-1">
+          <div key={w} className="flex flex-col gap-1 sm:gap-1.5">
             {week.map((cell, d) =>
               cell ? (
                 <motion.div
@@ -39,18 +39,17 @@ export function ActivityCalendar({ days }: { days: { date: string; count: number
                   initial={reduce ? false : { opacity: 0, scale: 0.4 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: Math.min(0.6, w * 0.035 + d * 0.01), type: 'spring', stiffness: 420, damping: 26 }}
-                  whileHover={{ scale: 1.25 }}
                   title={`${new Date(`${cell.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}: ${cell.count} ${cell.count === 1 ? 'attempt' : 'attempts'}`}
-                  className={cn('size-4 rounded-[5px] sm:size-[18px]', LEVELS[level(cell.count)])}
+                  className={cn('h-5 rounded-[5px] sm:h-6 sm:rounded-md', LEVELS[level(cell.count)])}
                 />
               ) : (
-                <div key={`blank-${d}`} className="size-4 sm:size-[18px]" />
+                <div key={`blank-${d}`} className="h-5 sm:h-6" />
               ),
             )}
           </div>
         ))}
       </div>
-      <div className="mt-3 flex items-center justify-between text-[12px] text-subtle">
+      <div className="mt-3 flex items-center justify-between text-[13px] text-subtle">
         <span>
           {total} {total === 1 ? 'attempt' : 'attempts'} on {active} {active === 1 ? 'day' : 'days'}
         </span>

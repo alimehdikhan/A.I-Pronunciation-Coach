@@ -263,7 +263,7 @@ export function GroupDiscussion({ header }: { header: { title: string; descripti
       <PageHeader eyebrow="Interview prep" title={header.title} description={header.description} actions={header.actions} />
       {stage.name === 'report' ? (
         report.isPending ? (
-          <Skeleton className="h-96 w-full rounded-[30px]" />
+          <Skeleton className="h-96 w-full rounded-3xl" />
         ) : report.isError ? (
           <Panel className="p-8 text-center">
             <p className="flex items-center justify-center gap-2 text-[15px] text-muted-foreground">
@@ -282,7 +282,7 @@ export function GroupDiscussion({ header }: { header: { title: string; descripti
           />
         ) : null
       ) : isLoading ? (
-        <Skeleton className="h-[560px] w-full rounded-[30px]" />
+        <Skeleton className="h-[560px] w-full rounded-3xl" />
       ) : isError || !data ? (
         <Panel className="p-8 text-center">
           <p className="text-[15px] text-muted-foreground">Couldn’t load the topics.</p>

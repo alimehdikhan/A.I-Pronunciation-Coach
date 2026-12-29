@@ -168,7 +168,7 @@ export function ChatLauncher() {
             exit={{ opacity: 0, scale: 0.94, y: 12 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             style={{ transformOrigin: 'bottom right' }}
-            className="material fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] z-50 flex h-[min(540px,calc(100dvh-13rem))] flex-col overflow-hidden rounded-[28px] border border-border shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px] lg:bottom-24"
+            className="material fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+9.5rem)] z-50 flex h-[min(540px,calc(100dvh-13rem))] flex-col overflow-hidden rounded-3xl border border-border shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[400px] lg:bottom-24"
           >
             <header className="flex items-center gap-2 border-b border-border px-4 py-3">
               <CoachFace size={34} className="shrink-0" />

@@ -1,6 +1,5 @@
 import {
   ArrowDownIcon,
-  ArrowRightIcon,
   ArrowUpIcon,
   DownloadSimpleIcon,
   FilmSlateIcon,
@@ -16,7 +15,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
-import { Panel, Pill, SectionLabel } from '@/components/common'
+import { LinkBand, Panel, Pill, SectionLabel } from '@/components/common'
 import { AnswerTimer } from '@/components/interview/AnswerTimer'
 import { Choice } from '@/components/interview/setupParts'
 import {
@@ -83,7 +82,7 @@ function RoundCard({ username, round, label, highlight }: { username: string; ro
     }
   }
   return (
-    <div className={cn('rounded-[24px] p-5 sm:p-6', highlight ? 'bg-primary-soft ring-1 ring-primary/25' : 'bg-fill')}>
+    <div className={cn('rounded-3xl p-5 sm:p-6', highlight ? 'bg-primary-soft ring-1 ring-primary/25' : 'bg-fill')}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="text-[24px] font-semibold tracking-[-0.02em]">{label}</div>
@@ -258,7 +257,7 @@ export function Day30() {
   }
   useHotkeys({ ' ': toggle })
 
-  if (isLoading || !status) return <Skeleton className="h-72 w-full rounded-[30px]" />
+  if (isLoading || !status) return <Skeleton className="h-72 w-full rounded-3xl" />
 
   const question = first?.prompt.text ?? status.prompts.find((p) => p.id === promptId)?.text ?? ''
   const recorderBlock = (
@@ -396,23 +395,8 @@ export function Day30() {
 /** A way in from the pages people use most. */
 export function Day30Link() {
   return (
-    <Link
-      to="/before-after?mode=interview"
-      className="group flex items-center gap-4 rounded-[24px] border border-primary/25 bg-primary-soft px-5 py-4 transition-[background-color,transform] duration-150 ease-out hover:bg-primary-soft/80 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none active:scale-[0.99]"
-    >
-      <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-white">
-        <FilmSlateIcon size={22} weight="fill" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold">Day 1 vs Day 30</span>
-        <span className="block text-[13px] text-muted-foreground">
-          Record one interview answer now and again in a month, then make a video of how far you’ve come.
-        </span>
-      </span>
-      <ArrowRightIcon
-        weight="bold"
-        className="shrink-0 text-primary transition-transform duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5"
-      />
-    </Link>
+    <LinkBand to="/before-after?mode=interview" title="Day 1 vs Day 30">
+      Record one interview answer now and again in a month, then make a video of how far you’ve come.
+    </LinkBand>
   )
 }

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRightIcon, LeafIcon, MicrophoneIcon, MountainsIcon, TreeIcon } from '@phosphor-icons/react'
+import { LeafIcon, MicrophoneIcon, MountainsIcon, TreeIcon } from '@phosphor-icons/react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { toast } from 'sonner'
-import { Segmented } from '@/components/common'
+import { LinkBand, Segmented } from '@/components/common'
 import { LockedResults } from '@/components/auth/SignInGate'
 import { PageHeader } from '@/components/layout/AppShell'
 import { GoalChip } from '@/components/journey/GoalChip'
@@ -186,12 +186,6 @@ export default function PracticePage() {
           <div className="flex flex-wrap items-center gap-3">
             <TalkButton />
             <GoalChip />
-            <Segmented<Level>
-              layoutId="level"
-              value={level}
-              onChange={changeLevel}
-              options={LEVELS.map((l) => ({ value: l.id, label: l.label, icon: LEVEL_ICON[l.id] }))}
-            />
           </div>
         }
       />
@@ -205,6 +199,15 @@ export default function PracticePage() {
         onBrowse={() => setLibraryOpen(true)}
         onSuggest={() => suggest.mutate()}
         suggesting={suggest.isPending}
+        level={
+          <Segmented<Level>
+            layoutId="level"
+            value={level}
+            onChange={changeLevel}
+            options={LEVELS.map((l) => ({ value: l.id, label: l.label, icon: LEVEL_ICON[l.id] }))}
+            className="max-sm:flex max-sm:w-full"
+          />
+        }
       >
         <Recorder
           state={recorder.state}
@@ -220,12 +223,9 @@ export default function PracticePage() {
       </PhraseStage>
 
       {baselineDue && !attempt && (
-        <Link
-          to="/before-after"
-          className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary-soft px-4 py-3 text-[14px] font-medium text-primary hover:underline"
-        >
-          Time to re-record your five sentences and hear how you have changed. <ArrowRightIcon size={16} weight="bold" />
-        </Link>
+        <LinkBand to="/before-after" title="Time to re-record your five sentences" className="mt-4">
+          Hear how you have changed since last time.
+        </LinkBand>
       )}
 
       {offerMicCheck && !attempt && (

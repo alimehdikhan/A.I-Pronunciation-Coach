@@ -1,5 +1,6 @@
 import {
   CaretUpDownIcon,
+  DotsThreeCircleIcon,
   FireIcon,
   GearSixIcon,
   MagnifyingGlassIcon,
@@ -101,24 +102,39 @@ function ThemeButton({ className }: { className?: string }) {
   )
 }
 
+const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent)
+
+/** The streak, with the last seven days as dots so a gap is easy to see. */
 function StreakCard() {
   const username = useSettings((s) => s.username)
   const { data } = useAnalytics(username)
   if (!username) return null
   const streak = data?.streak_days ?? 0
+  const week = (data?.daily_activity ?? []).slice(-7)
   return (
-    <NavLink to="/progress" className="mx-3 block rounded-2xl bg-fill p-3.5 transition-colors hover:bg-fill-strong">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-muted-foreground">Streak</span>
-        <FireIcon size={16} weight="fill" className={streak ? 'text-[#ff9500]' : 'text-subtle'} />
+    <NavLink
+      to="/progress"
+      className="mx-3 block rounded-xl bg-fill p-3.5 outline-none transition-colors hover:bg-fill-strong focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
+      <div className="flex items-center gap-2">
+        <FireIcon size={18} weight="fill" className={streak ? 'text-[#ff9500]' : 'text-subtle'} />
+        <span className="text-[14px] font-semibold tabular-nums">
+          {streak} {streak === 1 ? 'day' : 'days'}
+        </span>
+        <span className="ml-auto text-xs text-subtle tabular-nums">{data ? `${data.sessions_this_week} this week` : ''}</span>
       </div>
-      <div className="mt-1 flex items-baseline gap-1">
-        <span className="text-[22px] font-semibold tracking-tight">{streak}</span>
-        <span className="text-[13px] text-muted-foreground">{streak === 1 ? 'day' : 'days'}</span>
-      </div>
-      <div className="text-xs text-subtle">
-        {data ? `${data.sessions_this_week} ${data.sessions_this_week === 1 ? 'session' : 'sessions'} this week` : '—'}
-      </div>
+      {week.length === 7 && (
+        <div className="mt-3 grid grid-cols-7 text-center" aria-hidden>
+          {week.map((day) => (
+            <span key={day.date} className="flex flex-col items-center gap-1.5">
+              <span className={cn('size-2 rounded-full', day.count ? 'bg-[#ff9500]' : 'bg-fill-strong')} />
+              <span className="text-[10px] leading-none text-subtle">
+                {new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: 'narrow' })}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </NavLink>
   )
 }
@@ -176,7 +192,7 @@ function Sidebar() {
         >
           <MagnifyingGlassIcon size={14} weight="bold" />
           <span className="flex-1 text-left">Search</span>
-          <Kbd>⌘K</Kbd>
+          <Kbd>{isMac ? '⌘K' : 'Ctrl K'}</Kbd>
         </button>
       </div>
 
@@ -268,20 +284,44 @@ function MobileHeader() {
   )
 }
 
+// Eight tabs leave each one too narrow for a thumb, so a phone shows four and keeps the rest one tap away.
+const TABS = ['/practice', '/interview', '/coach', '/journey'].map((to) => NAV.find((item) => item.to === to)!)
+const MORE = NAV.filter((item) => !TABS.includes(item))
+
 function TabBar() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const inMore = MORE.some((item) => pathname.startsWith(item.to))
+  const tab = 'flex h-[52px] w-full flex-col items-center justify-center gap-0.5 outline-none focus-visible:bg-fill'
+  const tone = (active: boolean) => (active ? 'text-primary' : 'text-muted-foreground')
   return (
-    <nav className="material fixed inset-x-0 bottom-0 z-30 border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden">
-      <div className="grid grid-cols-8">
-        {NAV.map(({ to, short, icon: IconComp }) => (
-          <NavLink key={to} to={to} end={to === '/practice'} className="flex flex-col items-center gap-0.5 pt-2 pb-1.5">
+    <nav aria-label="Main" className="material fixed inset-x-0 bottom-0 z-30 border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="mx-auto grid max-w-lg grid-cols-5">
+        {TABS.map(({ to, short, icon: IconComp }) => (
+          <NavLink key={to} to={to} end={to === '/practice'} className={tab}>
             {({ isActive }) => (
               <>
-                <IconComp size={24} weight={isActive ? 'fill' : 'regular'} className={isActive ? 'text-primary' : 'text-subtle'} />
-                <span className={cn('text-[10px] font-medium', isActive ? 'text-primary' : 'text-subtle')}>{short}</span>
+                <IconComp size={24} weight={isActive ? 'fill' : 'regular'} className={tone(isActive)} />
+                <span className={cn('text-[11px] font-medium', tone(isActive))}>{short}</span>
               </>
             )}
           </NavLink>
         ))}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className={tab}>
+              <DotsThreeCircleIcon size={24} weight={inMore ? 'fill' : 'regular'} className={tone(inMore)} />
+              <span className={cn('text-[11px] font-medium', tone(inMore))}>More</span>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="end" sideOffset={10} className="w-56">
+            {MORE.map((item) => (
+              <DropdownMenuItem key={item.to} onSelect={() => navigate(item.to)} className="h-11 gap-3 text-[15px]">
+                <NavTile item={item} size={26} /> {item.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </nav>
   )
@@ -298,7 +338,7 @@ function PageFallback() {
   return (
     <div className="space-y-5">
       <Skeleton className="h-12 w-72 rounded-2xl" />
-      <Skeleton className="h-80 w-full rounded-[30px]" />
+      <Skeleton className="h-80 w-full rounded-3xl" />
     </div>
   )
 }
@@ -328,7 +368,7 @@ function SignedInShell() {
       <Sidebar />
       <MobileHeader />
       <main className="pb-28 lg:pb-16 lg:pl-[248px]">
-        <div className="mx-auto w-full max-w-[1120px] px-4 pt-6 sm:px-6 lg:px-12 lg:pt-12">
+        <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 sm:px-6 lg:px-12 lg:pt-10">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -383,14 +423,18 @@ export function PageHeader({
     }
   }, [eyebrow])
   return (
-    <div className="mb-8 flex flex-col gap-5 sm:mb-10 sm:flex-row sm:items-end sm:justify-between">
-      <div>
-        <h1 ref={headline} className="headline text-[34px] sm:text-[48px]">
-          {title}
-        </h1>
-        {description && <p className="mt-3 max-w-xl text-[17px] leading-relaxed text-muted-foreground">{description}</p>}
-      </div>
-      {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+    <div className="mb-6 sm:mb-9">
+      <h1 ref={headline} className="headline text-[32px] text-balance sm:text-[44px]">
+        {title}
+      </h1>
+      {(description || actions) && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-10 gap-y-5">
+          {description && (
+            <p className="max-w-[34rem] min-w-0 flex-[1_1_20rem] text-[16px] leading-relaxed text-pretty text-muted-foreground">{description}</p>
+          )}
+          {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
     </div>
   )
 }

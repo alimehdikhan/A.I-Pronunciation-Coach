@@ -9,7 +9,7 @@
  * Light mirrors apple.com; dark mirrors iOS/macOS system colours.
  * ------------------------------------------------------------------------ */
 :root {
-  --radius: 1.125rem;
+  --radius: 0.75rem;
 
   --background: #f5f5f7;
   --foreground: #1d1d1f;
@@ -18,6 +18,9 @@
   --popover: #ffffff;
   --popover-foreground: #1d1d1f;
   --primary: #0071e3;
+  /* Behind white text. The dark theme's brighter blue is under 4.5:1 with white, so both themes fill with this one. */
+  --primary-solid: #0071e3;
+  --primary-solid-hover: #0066cc;
   --primary-foreground: #ffffff;
   --secondary: #e8e8ed;
   --secondary-foreground: #1d1d1f;
@@ -35,7 +38,7 @@
   --chart-4: #af52de;
   --chart-5: #ff2d55;
 
-  --subtle: #86868b;
+  --subtle: #717177;
   --fill: rgb(120 120 128 / 0.08);
   --fill-strong: rgb(120 120 128 / 0.14);
   --border-strong: rgb(0 0 0 / 0.13);
@@ -65,17 +68,17 @@
 .dark {
   --background: #000000;
   --foreground: #f5f5f7;
-  --card: #1c1c1e;
+  --card: #131417;
   --card-foreground: #f5f5f7;
-  --popover: #2c2c2e;
+  --popover: #1f2024;
   --popover-foreground: #f5f5f7;
   --primary: #0a84ff;
   --primary-foreground: #ffffff;
-  --secondary: #2c2c2e;
+  --secondary: #25262b;
   --secondary-foreground: #f5f5f7;
-  --muted: #1c1c1e;
-  --muted-foreground: #a1a1a6;
-  --accent: #2c2c2e;
+  --muted: #1c1d21;
+  --muted-foreground: #a4a5ac;
+  --accent: #2a2b30;
   --accent-foreground: #f5f5f7;
   --destructive: #ff453a;
   --border: rgb(255 255 255 / 0.09);
@@ -87,9 +90,9 @@
   --chart-4: #bf5af2;
   --chart-5: #ff375f;
 
-  --subtle: #6e6e73;
-  --fill: rgb(118 118 128 / 0.16);
-  --fill-strong: rgb(118 118 128 / 0.26);
+  --subtle: #85868d;
+  --fill: rgb(140 144 158 / 0.11);
+  --fill-strong: rgb(140 144 158 / 0.2);
   --border-strong: rgb(255 255 255 / 0.16);
   --primary-soft: rgb(10 132 255 / 0.16);
   --good: #30d158;
@@ -101,7 +104,7 @@
   --info: #0a84ff;
   --extra: #bf5af2;
   --extra-soft: rgb(191 90 242 / 0.15);
-  --material: rgb(28 28 30 / 0.72);
+  --material: rgb(14 15 17 / 0.76);
   --glow: rgb(10 132 255 / 0.38);
   --shadow-color: 0 0% 0%;
   color-scheme: dark;
@@ -115,13 +118,14 @@
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
   --font-ipa: 'Inter Variable', -apple-system, 'Segoe UI', 'Noto Sans', 'Lucida Sans Unicode', 'Arial Unicode MS', sans-serif;
 
-  --radius-sm: calc(var(--radius) - 8px);
-  --radius-md: calc(var(--radius) - 4px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 18px);
+  /* Three sizes do the work: controls 12px, tiles inside a card 16px, cards 24px. 4xl is a pill for buttons. */
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --radius-4xl: 40px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -130,6 +134,8 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -279,8 +285,20 @@
     border-radius: var(--radius-3xl);
     box-shadow: var(--shadow-card);
   }
+  /* On black a shadow can't lift a card, so light does: a brighter top edge that falls away. */
   .dark .surface {
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    background: linear-gradient(180deg, #191a1e 0, var(--card) 12rem);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  }
+  /* The chosen one of a set of tiles. */
+  .picked {
+    box-shadow: inset 0 0 0 1.5px var(--primary);
+  }
+  .dark .surface.picked {
+    background: linear-gradient(180deg, rgb(10 132 255 / 0.2), rgb(10 132 255 / 0.08));
+    box-shadow: inset 0 0 0 1.5px var(--primary);
   }
   .ipa {
     font-family: var(--font-ipa);
@@ -322,6 +340,168 @@
     font-weight: 600;
     letter-spacing: -0.035em;
     line-height: 1.05;
+  }
+  /* The mask a headline word rises from, with room for the tails of g, y and p. */
+  .reveal-word-mask {
+    padding-bottom: 0.16em;
+    margin-bottom: -0.16em;
+  }
+  /* --- Home page ---------------------------------------------------------------------------------
+     Grid: 12 columns (4 on phones), 24px gutters, 1280px of content. .home-container is the same
+     width without the columns, for the bar and the footer. */
+  .home-container,
+  .home-grid {
+    width: 100%;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .home-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+  @media (min-width: 48rem) {
+    .home-container,
+    .home-grid {
+      padding-inline: 2rem;
+    }
+    .home-grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 1.5rem;
+    }
+  }
+  .home-section {
+    padding-block: clamp(5rem, 3rem + 6vw, 8.5rem);
+  }
+  /* Type scale: a perfect fourth (×1.333) from 17px: 13, 17, 23, 30, 40, 54, 72, 95. The large sizes
+     shrink with the screen; nothing on the page is set between the steps. */
+  .type-hero,
+  .type-display,
+  .type-title,
+  .type-subtitle,
+  .type-heading {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+  .type-hero {
+    font-size: min(clamp(2.75rem, 1.2rem + 5.6vw, 5.95rem), 13svh);
+    line-height: 0.98;
+    letter-spacing: -0.04em;
+  }
+  .type-display {
+    font-size: clamp(2.5rem, 1.2rem + 4.8vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  .type-title {
+    font-size: clamp(2rem, 1.1rem + 3.4vw, 3.375rem);
+    line-height: 1.06;
+    letter-spacing: -0.03em;
+  }
+  .type-subtitle {
+    font-size: clamp(1.75rem, 1.2rem + 1.9vw, 2.5rem);
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+  }
+  .type-heading {
+    font-size: clamp(1.4375rem, 1.2rem + 0.9vw, 1.875rem);
+    line-height: 1.18;
+    letter-spacing: -0.022em;
+  }
+  .type-lead {
+    font-size: clamp(1.1875rem, 1.05rem + 0.55vw, 1.4375rem);
+    line-height: 1.45;
+    letter-spacing: -0.014em;
+  }
+  .type-body {
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  .type-caption {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+  /* Each headline word rises from behind its own baseline; the padding keeps descenders whole. */
+  .hero-word {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding: 0.06em 0.05em 0.16em;
+    margin: -0.06em -0.05em -0.16em;
+  }
+  /* Links draw their underline in from the left and let it leave to the right. */
+  .home-link {
+    position: relative;
+    border-radius: 4px;
+    outline: none;
+    transition: color 200ms ease;
+  }
+  .home-link::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -4px;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 280ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .home-link[aria-current='location'] {
+    color: var(--foreground);
+  }
+  .home-link[aria-current='location']::after,
+  .home-link-underlined::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  .home-link:focus-visible {
+    box-shadow: 0 0 0 3px var(--ring);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home-link:hover {
+      color: var(--foreground);
+    }
+    .home-link:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    .home-link-underlined:hover::after {
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+  }
+  /* The demo floats on the voice field, dark enough to read and clear enough to feel the light move behind. */
+  .hero-demo {
+    background: rgb(6 10 20 / 0.72);
+    backdrop-filter: blur(28px) saturate(150%);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      0 40px 90px -30px rgb(0 0 0 / 0.8);
+  }
+  .demo-said {
+    transition: opacity 180ms ease, color 200ms ease;
+  }
+  .demo-slipped {
+    color: #4da6ff;
+    text-decoration: underline wavy 2px;
+    text-underline-offset: 0.22em;
+  }
+  .demo-bar {
+    transition:
+      transform 500ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 250ms ease;
+  }
+  .demo-word {
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .demo-word:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .demo-word:not([aria-pressed='true']):hover {
+      background: var(--fill);
+    }
   }
   /* Home page bar: clear at the top; once content scrolls under it, it turns into material and
      a soft edge fade, not a hard divider, separates it from the page. */
@@ -457,15 +637,22 @@
   /* Hover lift used on tiles and list cards. */
   .lift {
     transition:
-      transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1),
-      box-shadow 0.35s ease;
+      transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 200ms ease;
   }
-  .lift:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-pop);
+  .lift:active {
+    transform: scale(0.98);
   }
-  .dark .lift:hover {
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  @media (hover: hover) and (pointer: fine) {
+    .lift:not(.picked):hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-pop);
+    }
+    .dark .lift:not(.picked):hover {
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.12),
+        inset 0 0 0 1px rgb(255 255 255 / 0.12);
+    }
   }
 }
 

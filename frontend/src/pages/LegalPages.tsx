@@ -503,7 +503,7 @@ export function AboutPage() {
               'Drills, listening practice in many voices, a guided coach and interview practice focus on the sounds that matter most for you.',
             ],
           ].map(([title, text], i) => (
-            <li key={title} className="rounded-[22px] bg-fill p-5 sm:p-6">
+            <li key={title} className="rounded-2xl bg-fill p-5 sm:p-6">
               <div className="text-[12.5px] font-semibold tracking-[0.01em] text-subtle tabular-nums">Step {i + 1}</div>
               <div className="mt-0.5 text-[17px] leading-snug font-semibold text-foreground">{title}</div>
               <p className="mt-1.5 text-[15px] leading-relaxed">{text}</p>
@@ -515,7 +515,7 @@ export function AboutPage() {
       <DocSection id="features" title="What you can do">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: IconComp, title, text }) => (
-            <div key={title} className="rounded-[22px] bg-fill p-5">
+            <div key={title} className="rounded-2xl bg-fill p-5">
               <IconComp size={24} weight="duotone" className="text-primary" />
               <div className="mt-3 text-[16px] leading-snug font-semibold text-foreground">{title}</div>
               <p className="mt-1 text-[14.5px] leading-relaxed">{text}</p>

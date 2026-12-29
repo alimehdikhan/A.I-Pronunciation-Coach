@@ -118,7 +118,7 @@ export function Choice({
 
 export function Field({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
-    <fieldset>
+    <fieldset className="min-w-0">
       <legend className="text-[17px] font-semibold tracking-[-0.01em]">{title}</legend>
       {hint && <p className="mt-0.5 text-[14px] text-muted-foreground">{hint}</p>}
       <div className="mt-3.5">{children}</div>

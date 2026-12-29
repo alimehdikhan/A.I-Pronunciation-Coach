@@ -1,4 +1,4 @@
-import { ClockCounterClockwiseIcon, ListIcon, MagnifyingGlassIcon, SpinnerGapIcon, StarIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { ListIcon, MagnifyingGlassIcon, SpinnerGapIcon, StarIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router'
@@ -27,7 +27,7 @@ export function HistoryPanel({ username, bare = false }: { username: string; bar
   return (
     <Shell className={bare ? undefined : 'progress-item p-6 sm:p-8'}>
       {!bare && (
-        <SectionLabel icon={<ClockCounterClockwiseIcon weight="fill" />} action={<Pill>{total} {filtered ? 'matching' : total === 1 ? 'session' : 'sessions'}</Pill>}>History</SectionLabel>
+        <SectionLabel action={<Pill>{total} {filtered ? 'matching' : total === 1 ? 'session' : 'sessions'}</Pill>}>History</SectionLabel>
       )}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -93,9 +93,11 @@ export function HistoryPanel({ username, bare = false }: { username: string; bar
           Show {Math.min(15, total - records.length)} more
         </Button>
       )}
-      <Button asChild variant="ghost" className="mt-2 w-full text-muted-foreground">
-        <Link to="/drills">Work on your weakest sound</Link>
-      </Button>
+      {records.length > 0 && (
+        <Button asChild variant="ghost" className="mt-2 w-full text-muted-foreground">
+          <Link to="/drills">Work on your weakest sound</Link>
+        </Button>
+      )}
     </Shell>
   )
 }

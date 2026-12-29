@@ -8,12 +8,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 export function SignInActions() {
   return (
     <div className="flex flex-wrap justify-center gap-2.5">
-      <Button asChild size="lg" className="h-12 rounded-xl px-6 text-[15px]">
+      <Button asChild size="lg" className="h-12 px-6 text-[15px]">
         <Link to="/signup">
           <UserCirclePlusIcon weight="bold" /> Create account
         </Link>
       </Button>
-      <Button asChild size="lg" variant="secondary" className="h-12 rounded-xl px-6 text-[15px]">
+      <Button asChild size="lg" variant="secondary" className="h-12 px-6 text-[15px]">
         <Link to="/login">
           <SignInIcon weight="bold" /> Sign in
         </Link>

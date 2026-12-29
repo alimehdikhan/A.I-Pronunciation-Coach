@@ -20,7 +20,7 @@ export function PastInterviews({ onOpen, hideEmpty = false }: { onOpen: (summary
 
   return (
     <Panel className="p-5 sm:p-7">
-      <SectionLabel icon={<ClockCounterClockwiseIcon weight="fill" />}>Your interviews</SectionLabel>
+      <SectionLabel>Your interviews</SectionLabel>
       {isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-16 w-full rounded-2xl" />

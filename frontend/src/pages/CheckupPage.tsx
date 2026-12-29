@@ -2,10 +2,8 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   ClipboardTextIcon,
-  MicrophoneIcon,
   SpinnerGapIcon,
-  StopIcon,
-} from '@phosphor-icons/react'
+  } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useState } from 'react'
@@ -14,6 +12,7 @@ import { toast } from 'sonner'
 import { EmptyState, Panel } from '@/components/common'
 import { SignInActions } from '@/components/auth/SignInGate'
 import { PageHeader } from '@/components/layout/AppShell'
+import { MicDisc } from '@/components/practice/MicDisc'
 import { ListenButton } from '@/components/tutor/SpeakButton'
 import { Button } from '@/components/ui/button'
 import { CountUp, ScoreRing } from '@/components/ui/score-ring'
@@ -156,16 +155,16 @@ export default function CheckupPage() {
         description="Six short sentences, about two minutes. There are no wrong answers: it just shows the coach where to begin."
       />
       {isLoading || !current ? (
-        <Skeleton className="h-72 w-full rounded-[30px]" />
+        <Skeleton className="h-72 w-full rounded-3xl" />
       ) : (
-        <Panel className="p-6 sm:p-10">
+        <Panel className="p-5 sm:p-8">
           <div className="mb-6 flex items-center justify-between">
             <span className="text-[13px] font-semibold text-muted-foreground tabular-nums">
               {step + 1} of {items.length}
             </span>
             <div className="flex gap-1.5" aria-hidden>
               {items.map((item, i) => (
-                <span key={item.text} className={cn('h-1.5 w-8 rounded-full', i < step ? 'bg-primary' : i === step ? 'bg-primary/50' : 'bg-fill')} />
+                <span key={item.text} className={cn('h-1 w-5 rounded-full sm:w-8', i < step ? 'bg-primary/45' : i === step ? 'bg-primary' : 'bg-fill-strong')} />
               ))}
             </div>
           </div>
@@ -176,7 +175,7 @@ export default function CheckupPage() {
               initial={reduce ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              className="headline text-center text-[28px] leading-tight sm:text-[38px]"
+              className="headline mx-auto max-w-3xl py-4 text-center text-[32px] text-balance sm:py-8 sm:text-[52px]"
             >
               {current.text}
             </motion.p>
@@ -189,17 +188,14 @@ export default function CheckupPage() {
               disabled={busy}
               onClick={() => recorder.toggle()}
               aria-label={recording ? 'Stop recording' : 'Record this sentence'}
-              className={cn(
-                'grid size-20 place-items-center rounded-full text-white shadow-lg transition-transform active:scale-95 disabled:opacity-60',
-                recording ? 'bg-[#ff3b30]' : 'bg-primary',
-              )}
+              className="group rounded-full outline-none transition-transform duration-150 ease-out active:scale-95 focus-visible:ring-4 focus-visible:ring-ring/50 disabled:opacity-60"
             >
               {busy ? (
-                <SpinnerGapIcon size={30} className="animate-spin" />
-              ) : recording ? (
-                <StopIcon size={30} weight="fill" />
+                <span className="grid size-[92px] place-items-center rounded-full bg-fill-strong">
+                  <SpinnerGapIcon size={32} className="motion-safe:animate-spin" />
+                </span>
               ) : (
-                <MicrophoneIcon size={34} weight="fill" />
+                <MicDisc size={92} recording={recording} />
               )}
             </button>
             <div className="min-h-[24px] text-center text-[14px] text-muted-foreground" aria-live="polite">

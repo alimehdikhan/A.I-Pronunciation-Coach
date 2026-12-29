@@ -163,7 +163,7 @@ export function DocSection({ id, title, children }: { id: string; title: string;
 /** A highlighted summary at the top of a document. */
 export function AtAGlance({ title = 'At a glance', items }: { title?: string; items: ReactNode[] }) {
   return (
-    <div className="rounded-[24px] bg-primary-soft/70 p-6 ring-1 ring-primary/15 sm:p-7">
+    <div className="rounded-3xl bg-primary-soft/70 p-6 ring-1 ring-primary/15 sm:p-7">
       <div className="text-[15px] font-semibold">{title}</div>
       <ul className="mt-3 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
         {items.map((item, i) => (
@@ -282,7 +282,7 @@ export function DocLayout({
 
 function ContactCard() {
   return (
-    <div className="flex flex-col gap-4 rounded-[24px] bg-fill p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+    <div className="flex flex-col gap-4 rounded-3xl bg-fill p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
       <div className="flex gap-3">
         <EnvelopeSimpleIcon size={24} weight="duotone" className="mt-0.5 shrink-0 text-primary" />
         <div>

@@ -1,4 +1,4 @@
-import { ChatTextIcon, ClockCountdownIcon, PaperPlaneRightIcon } from '@phosphor-icons/react'
+import { ClockCountdownIcon, PaperPlaneRightIcon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -44,7 +44,7 @@ export default function SharedPage() {
           </div>
         </div>
 
-        {isLoading && <Skeleton className="h-64 w-full rounded-[30px]" />}
+        {isLoading && <Skeleton className="h-64 w-full rounded-3xl" />}
         {gone && (
           <section className="surface p-6 text-[15px]">
             <b>This link has expired.</b> Shared attempts are available for 7 days, and the learner can stop sharing earlier.
@@ -104,7 +104,7 @@ export default function SharedPage() {
             </section>
 
             <section className="surface space-y-4 p-6 sm:p-8">
-              <SectionLabel icon={<ChatTextIcon weight="fill" />}>Comments for the learner</SectionLabel>
+              <SectionLabel>Comments for the learner</SectionLabel>
               {data.comments.map((c, i) => (
                 <div key={i} className="rounded-2xl bg-fill p-3 text-[15px]">
                   <div className="text-[12px] font-semibold text-muted-foreground">{c.author || 'Teacher'}</div>

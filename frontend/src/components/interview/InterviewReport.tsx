@@ -1,4 +1,4 @@
-import { ArrowCircleUpRightIcon, ArrowCounterClockwiseIcon, CaretDownIcon, PlusIcon, SparkleIcon, TrashIcon } from '@phosphor-icons/react'
+import { ArrowCounterClockwiseIcon, CaretDownIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { LockedResults } from '@/components/auth/SignInGate'
 import { Panel, Pill, SectionLabel } from '@/components/common'
@@ -118,7 +118,7 @@ export function InterviewReport({
 
             {report.focus.length > 0 && (
               <div className="mt-8">
-                <SectionLabel icon={<ArrowCircleUpRightIcon weight="fill" />}>Work on these next</SectionLabel>
+                <SectionLabel>Work on these next</SectionLabel>
                 <ul className="space-y-3">
                   {report.focus.map((tip) => (
                     <li key={tip} className="flex gap-3 text-[16px] leading-snug">
@@ -132,7 +132,7 @@ export function InterviewReport({
 
             {report.content && (
               <div className="mt-8 space-y-2.5">
-                <SectionLabel icon={<SparkleIcon weight="fill" />}>What you said, on average</SectionLabel>
+                <SectionLabel>What you said, on average</SectionLabel>
                 {(Object.keys(CONTENT_LABELS) as ContentKey[]).map((key) => (
                   <ScoreBar key={key} label={CONTENT_LABELS[key]} value={report.content![key]} />
                 ))}

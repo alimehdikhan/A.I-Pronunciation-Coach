@@ -1,13 +1,12 @@
 import { motion, useReducedMotion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 interface Point {
   label: string
   value: number | null
 }
 
-const WIDTH = 640
-const HEIGHT = 240
+const HEIGHT = 320
 const PAD = { left: 30, right: 10, top: 12, bottom: 26 }
 
 /**
@@ -17,9 +16,19 @@ const PAD = { left: 30, right: 10, top: 12, bottom: 26 }
 export function TrendChart({ points, color }: { points: Point[]; color: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const reduce = useReducedMotion()
+  // Drawn at the width it is shown at, so the labels stay readable on a phone.
+  const frame = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(640)
+  useLayoutEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setWidth(Math.max(240, el.clientWidth)))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   const geometry = useMemo(() => {
-    const innerW = WIDTH - PAD.left - PAD.right
+    const innerW = width - PAD.left - PAD.right
     const innerH = HEIGHT - PAD.top - PAD.bottom
     const x = (i: number) => PAD.left + (points.length <= 1 ? innerW / 2 : (i / (points.length - 1)) * innerW)
     const y = (v: number) => PAD.top + innerH - (Math.max(0, Math.min(100, v)) / 100) * innerH
@@ -30,25 +39,25 @@ export function TrendChart({ points, color }: { points: Point[]; color: string }
       ? `${line} L${known[known.length - 1].px.toFixed(1)},${base} L${known[0].px.toFixed(1)},${base} Z`
       : ''
     return { x, y, known, line, area, base, innerW }
-  }, [points])
+  }, [points, width])
 
   const ticks = [0, 25, 50, 75, 100]
-  const labelEvery = Math.max(1, Math.ceil(points.length / 6))
+  const labelEvery = Math.max(1, Math.ceil(points.length / Math.max(3, Math.floor(width / 100))))
   const active = hover !== null ? points[hover] : null
   const gradient = `trend-${color.replace(/[^a-z0-9]/gi, '')}`
 
   const onMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
-    const px = ((event.clientX - box.left) / box.width) * WIDTH
+    const px = ((event.clientX - box.left) / box.width) * width
     const index = Math.round(((px - PAD.left) / geometry.innerW) * (points.length - 1))
     setHover(Math.max(0, Math.min(points.length - 1, index)))
   }
 
   return (
-    <div className="relative">
+    <div ref={frame} className="relative">
       <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-[240px] w-full touch-pan-y select-none"
+        viewBox={`0 0 ${width} ${HEIGHT}`}
+        className="h-[320px] w-full touch-pan-y select-none"
         role="img"
         aria-label="Score trend over your recent sessions"
         onPointerMove={onMove}
@@ -62,15 +71,15 @@ export function TrendChart({ points, color }: { points: Point[]; color: string }
         </defs>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={PAD.left} x2={WIDTH - PAD.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke="currentColor" strokeOpacity={0.1} strokeDasharray="3 4" />
-            <text x={PAD.left - 8} y={geometry.y(t) + 4} textAnchor="end" fontSize={11} fill="currentColor" fillOpacity={0.5}>
+            <line x1={PAD.left} x2={width - PAD.right} y1={geometry.y(t)} y2={geometry.y(t)} stroke="currentColor" strokeOpacity={0.1} strokeDasharray="3 4" />
+            <text x={PAD.left - 8} y={geometry.y(t) + 4} textAnchor="end" fontSize={12} fill="currentColor" fillOpacity={0.6}>
               {t}
             </text>
           </g>
         ))}
         {points.map((p, i) =>
           i % labelEvery === 0 ? (
-            <text key={i} x={geometry.x(i)} y={HEIGHT - 6} textAnchor="middle" fontSize={11} fill="currentColor" fillOpacity={0.5}>
+            <text key={i} x={geometry.x(i)} y={HEIGHT - 6} textAnchor="middle" fontSize={12} fill="currentColor" fillOpacity={0.6}>
               {p.label}
             </text>
           ) : null,
@@ -109,7 +118,7 @@ export function TrendChart({ points, color }: { points: Point[]; color: string }
       {hover !== null && active?.value != null && (
         <div
           className="pointer-events-none absolute top-1 -translate-x-1/2 rounded-xl bg-popover px-2.5 py-1.5 text-[12px] shadow-lg ring-1 ring-border"
-          style={{ left: `${(geometry.x(hover) / WIDTH) * 100}%` }}
+          style={{ left: `${(geometry.x(hover) / width) * 100}%` }}
         >
           <div className="text-subtle">{active.label}</div>
           <div className="font-semibold tabular-nums">{Math.round(active.value)}</div>

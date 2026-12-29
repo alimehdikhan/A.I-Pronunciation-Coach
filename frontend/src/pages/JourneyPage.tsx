@@ -1,27 +1,22 @@
 import {
-  ArrowRightIcon,
   CheckCircleIcon,
-  CircleDashedIcon,
   CrownIcon,
   FireIcon,
   LockSimpleIcon,
   MapTrifoldIcon,
   MedalIcon,
   MicrophoneIcon,
-  ClipboardTextIcon,
   RocketLaunchIcon,
   SparkleIcon,
   StarIcon,
   TargetIcon,
-  TrendUpIcon,
   TrophyIcon,
-  ArrowsClockwiseIcon,
   type Icon,
 } from '@phosphor-icons/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { EmptyState, Panel, SectionLabel, Segmented } from '@/components/common'
+import { useNavigate } from 'react-router'
+import { EmptyState, LinkBand, Panel, SectionLabel, Segmented } from '@/components/common'
 import { SignInActions } from '@/components/auth/SignInGate'
 import { PageHeader } from '@/components/layout/AppShell'
 import { SpeakChip } from '@/components/tutor/SpeakButton'
@@ -56,43 +51,16 @@ const STATUS_TEXT: Record<PathUnit['status'], string> = {
   new: 'Not started',
 }
 
-function LevelCard({ journey }: { journey: Journey }) {
-  const { xp } = journey
-  const reduce = useReducedMotion()
-  return (
-    <Panel className="progress-item p-6 sm:p-8">
-      <SectionLabel icon={<StarIcon weight="fill" />}>Your level</SectionLabel>
-      <div className="flex items-center gap-5">
-        <div className="grid size-20 shrink-0 place-items-center rounded-[26px] bg-primary-soft">
-          <span className="headline text-[40px] leading-none text-primary tabular-nums">{xp.level}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[17px] font-semibold">Level {xp.level}</div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-fill">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-[#0a84ff] to-[#5e5ce6]"
-              initial={reduce ? false : { width: 0 }}
-              animate={{ width: `${Math.round(xp.progress * 100)}%` }}
-              transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </div>
-          <div className="mt-1.5 text-[13px] text-muted-foreground">
-            {xp.next_level_at - xp.xp} points to level {xp.level + 1} · {xp.xp} points so far
-          </div>
-        </div>
-      </div>
-    </Panel>
-  )
-}
-
-function GoalCard({ journey }: { journey: Journey }) {
+/** Today's goal and the level it feeds, in one card: the two numbers that move when you practise. */
+function TodayCard({ journey }: { journey: Journey }) {
   const goal = useSettings((s) => s.dailyGoal)
   const setGoal = useSettings((s) => s.setDailyGoal)
+  const reduce = useReducedMotion()
   const { done, target, met, progress } = journey.goal
+  const { xp } = journey
   return (
-    <Panel className="progress-item p-6 sm:p-8">
+    <Panel className="progress-item p-6">
       <SectionLabel
-        icon={<TargetIcon weight="fill" />}
         action={
           <Segmented<string>
             layoutId="daily-goal"
@@ -106,24 +74,41 @@ function GoalCard({ journey }: { journey: Journey }) {
         Today&rsquo;s goal
       </SectionLabel>
       <div className="flex items-center gap-5">
-        <ScoreRing value={Math.round(progress * 100)} size={84} stroke={9}>
-          <span className="text-[18px] font-semibold tabular-nums">
+        <ScoreRing value={Math.round(progress * 100)} size={96} stroke={10}>
+          <span className="text-[21px] font-semibold tabular-nums">
             <CountUp value={done} />
             <span className="text-subtle">/{target}</span>
           </span>
         </ScoreRing>
         <div className="min-w-0 flex-1">
-          <div className="text-[17px] font-semibold">{met ? 'Goal reached. Well done!' : `${target - done} more to go`}</div>
-          <p className="mt-0.5 text-[14px] text-muted-foreground">
-            {met ? 'Keep going if you like. Every try still counts.' : 'Say a phrase, a word or a coach session: each try counts.'}
+          <div className="text-[17px] font-semibold tracking-[-0.015em]">{met ? 'Goal reached' : `${target - done} more to go`}</div>
+          <p className="mt-1 text-[14px] leading-snug text-pretty text-muted-foreground">
+            {met ? 'Well done. Every extra try still counts.' : 'A phrase, a word or a coach session: each try counts.'}
           </p>
           {journey.streak_days > 0 && (
-            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-fill px-2.5 py-1 text-[13px] font-medium">
-              <FireIcon size={15} weight="fill" className="text-[#ff453a]" />
+            <p className="mt-2 flex items-center gap-1.5 text-[14px] font-medium">
+              <FireIcon size={16} weight="fill" className="text-[#ff9500]" />
               {journey.streak_days} {journey.streak_days === 1 ? 'day' : 'days'} in a row
-            </span>
+            </p>
           )}
         </div>
+      </div>
+      <div className="mt-6 border-t border-border pt-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="text-[15px] font-semibold">Level {xp.level}</span>
+          <span className="text-[13px] text-muted-foreground tabular-nums">{xp.xp} points</span>
+        </div>
+        <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-fill-strong">
+          <motion.div
+            className="h-full origin-left rounded-full bg-primary"
+            initial={reduce ? false : { transform: 'scaleX(0)' }}
+            animate={{ transform: `scaleX(${xp.progress})` }}
+            transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+          />
+        </div>
+        <p className="mt-2 text-[13px] text-subtle tabular-nums">
+          {xp.next_level_at - xp.xp} points to level {xp.level + 1}
+        </p>
       </div>
     </Panel>
   )
@@ -140,7 +125,6 @@ function PathCard({ journey }: { journey: Journey }) {
   return (
     <Panel className="progress-item p-6 sm:p-8">
       <SectionLabel
-        icon={<MapTrifoldIcon weight="fill" />}
         action={
           <span className="text-[13px] text-muted-foreground tabular-nums">
             {mastered} of {total} sounds mastered
@@ -149,55 +133,56 @@ function PathCard({ journey }: { journey: Journey }) {
       >
         Your learning path
       </SectionLabel>
-      <ol className="space-y-2">
+      <ol>
         {shown.map((unit, index) => {
           const { spelled, word } = describeSound(unit)
           const isCurrent = unit.phoneme === current
+          const isMastered = unit.status === 'mastered'
           const percent = unit.clean_rate === null ? 0 : Math.floor(unit.clean_rate * 100 + 1e-9)
-          const StatusIcon =
-            unit.status === 'mastered' ? CheckCircleIcon : unit.status === 'practising' ? TrendUpIcon : unit.status === 'started' ? TargetIcon : CircleDashedIcon
           return (
             <motion.li
               key={unit.phoneme}
-              initial={reduce ? false : { opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: Math.min(0.4, index * 0.04) }}
-              className={cn(
-                'flex items-center gap-3 rounded-2xl p-3 sm:gap-4',
-                isCurrent ? 'bg-primary-soft ring-1 ring-primary/30' : 'bg-fill',
-                unit.status === 'mastered' && 'opacity-80',
-              )}
+              initial={reduce ? false : { opacity: 0, transform: 'translateY(8px)' }}
+              animate={{ opacity: 1, transform: 'translateY(0px)' }}
+              transition={{ delay: Math.min(0.4, index * 0.04), duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
+              className="relative flex items-center gap-4 pb-3 last:pb-0"
             >
+              {/* The line that joins the stops; it turns green once a stop is behind you. */}
+              {index < shown.length - 1 && (
+                <span aria-hidden className={cn('absolute top-6 bottom-0 left-[27px] -mb-6 w-0.5', isMastered ? 'bg-good/60' : 'bg-fill-strong')} />
+              )}
               <span
                 className={cn(
-                  'grid size-10 shrink-0 place-items-center rounded-full',
-                  unit.status === 'mastered' ? 'bg-good-soft text-good' : isCurrent ? 'bg-primary text-primary-foreground' : 'bg-background/60 text-muted-foreground',
+                  'relative grid size-14 shrink-0 place-items-center rounded-full bg-card text-[21px] font-semibold tracking-[-0.02em]',
+                  isMastered
+                    ? 'text-good shadow-[inset_0_0_0_2px_var(--good)]'
+                    : isCurrent
+                      ? 'bg-primary-solid text-white shadow-[0_0_0_5px_var(--primary-soft)]'
+                      : unit.status === 'new'
+                        ? 'text-muted-foreground shadow-[inset_0_0_0_2px_var(--border-strong)]'
+                        : 'text-foreground shadow-[inset_0_0_0_2px_var(--warn)]',
                 )}
               >
-                <StatusIcon size={20} weight={unit.status === 'new' ? 'regular' : 'fill'} />
+                {spelled}
+                {isMastered && <CheckCircleIcon size={20} weight="fill" className="absolute -right-1 -bottom-1 rounded-full bg-card" />}
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-[16px] font-semibold">{word || spelled}</span>
-                  <span className="text-[13px] text-muted-foreground">the {spelled} sound</span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-background/60" aria-hidden>
-                    <div
-                      className={cn('h-full rounded-full', unit.status === 'mastered' ? 'bg-good' : isCurrent ? 'bg-primary' : 'bg-warn')}
-                      style={{ width: `${percent}%` }}
-                    />
+              <div className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-4 py-3', isCurrent && 'bg-primary-soft')}>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[17px] font-semibold tracking-[-0.015em]">{word || spelled}</div>
+                  <div className="mt-0.5 text-[14px] text-muted-foreground tabular-nums">
+                    {STATUS_TEXT[unit.status]}
+                    {unit.clean_rate !== null && `, right ${percent}% of the time`}
                   </div>
-                  <span className="shrink-0 text-xs text-subtle">{STATUS_TEXT[unit.status]}</span>
                 </div>
+                <Button
+                  size={isCurrent ? 'lg' : 'sm'}
+                  variant={isCurrent ? 'default' : 'ghost'}
+                  className={isCurrent ? 'px-5' : 'text-muted-foreground'}
+                  onClick={() => navigate(`/coach?focus=${encodeURIComponent(unit.phoneme)}`)}
+                >
+                  {isCurrent ? 'Start' : isMastered ? 'Refresh' : 'Practise'}
+                </Button>
               </div>
-              <Button
-                size="sm"
-                variant={isCurrent ? 'default' : 'secondary'}
-                onClick={() => navigate(`/coach?focus=${encodeURIComponent(unit.phoneme)}`)}
-              >
-                {isCurrent ? 'Start' : unit.status === 'mastered' ? 'Refresh' : 'Practise'}
-              </Button>
             </motion.li>
           )
         })}
@@ -216,8 +201,8 @@ function ReviewCard({ journey }: { journey: Journey }) {
   const setTarget = usePractice((s) => s.setTarget)
   return (
     <Panel className="progress-item p-6 sm:p-8">
-      <SectionLabel icon={<ArrowsClockwiseIcon weight="fill" />}>Time to review</SectionLabel>
-      <p className="-mt-2 mb-4 text-[14px] text-muted-foreground">
+      <SectionLabel>Time to review</SectionLabel>
+      <p className="-mt-2 mb-4 max-w-[60ch] text-[14px] leading-relaxed text-muted-foreground">
         Words you keep missing, back for another go now that you have had a rest. Practising them again a little later is what makes
         them stick.
       </p>
@@ -263,55 +248,29 @@ function BadgeTile({ badge, index }: { badge: Badge; index: number }) {
       <span
         className={cn(
           'grid size-12 place-items-center rounded-full',
-          badge.earned ? 'bg-gradient-to-br from-[#ffd60a] to-[#ff9f0a] text-white shadow-md shadow-[#ff9f0a]/30' : 'bg-background/60 text-subtle',
+          badge.earned ? 'bg-gradient-to-br from-[#ffd60a] to-[#ff9f0a] text-white' : 'bg-background/60 text-subtle',
         )}
       >
         {badge.earned ? <IconComp size={24} weight="fill" /> : <LockSimpleIcon size={20} weight="fill" />}
       </span>
       <div>
         <div className={cn('text-[13px] font-semibold leading-tight', !badge.earned && 'text-muted-foreground')}>{badge.title}</div>
-        <div className="mt-0.5 text-[11px] text-subtle">{badge.earned ? 'Earned' : `${badge.have} of ${badge.need}`}</div>
+        <div className="mt-0.5 text-[12px] text-subtle tabular-nums">{badge.earned ? 'Earned' : `${badge.have} of ${badge.need}`}</div>
       </div>
     </motion.li>
   )
 }
 
-function TalkBanner() {
+function TalkCard() {
   const open = useVoiceUI((s) => s.setOpen)
   return (
-    <Panel className="progress-item flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
-      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
-        <MicrophoneIcon size={28} weight="fill" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="headline text-[20px]">Talk to your coach</div>
-        <p className="mt-0.5 text-[14px] text-muted-foreground">
-          Have a real conversation. The coach answers out loud and helps with the words you find hard as you go.
-        </p>
-      </div>
-      <Button size="lg" onClick={() => open(true)}>
-        Start talking <ArrowRightIcon weight="bold" />
-      </Button>
-    </Panel>
-  )
-}
-
-function CheckupBanner() {
-  return (
-    <Panel className="progress-item flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:p-8">
-      <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary">
-        <ClipboardTextIcon size={28} weight="fill" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="headline text-[20px]">Take the 2-minute check-up</div>
-        <p className="mt-0.5 text-[14px] text-muted-foreground">
-          Say six short sentences and the coach will find where you are strong, where to start, and the level that suits you.
-        </p>
-      </div>
-      <Button asChild size="lg">
-        <Link to="/checkup">
-          Start <ArrowRightIcon weight="bold" />
-        </Link>
+    <Panel className="progress-item p-6">
+      <SectionLabel className="mb-2">Talk to your coach</SectionLabel>
+      <p className="text-[14px] leading-relaxed text-pretty text-muted-foreground">
+        Have a real conversation. The coach answers out loud and helps with the words you find hard.
+      </p>
+      <Button size="lg" variant="secondary" className="mt-5 w-full" onClick={() => open(true)}>
+        <MicrophoneIcon weight="fill" /> Start talking
       </Button>
     </Panel>
   )
@@ -350,22 +309,29 @@ export default function JourneyPage() {
       />
       {isLoading || !data ? (
         <div className="space-y-5">
-          <Skeleton className="h-40 w-full rounded-[30px]" />
-          <Skeleton className="h-72 w-full rounded-[30px]" />
+          <Skeleton className="h-40 w-full rounded-3xl" />
+          <Skeleton className="h-72 w-full rounded-3xl" />
         </div>
       ) : (
         <div className="space-y-5">
-          <div className="grid gap-5 lg:grid-cols-2">
-            <LevelCard journey={data} />
-            <GoalCard journey={data} />
+          {!data.checkup_done && (
+            <LinkBand to="/checkup" title="Take the 2-minute check-up">
+              Say six short sentences and the coach will find where to start, and the level that suits you.
+            </LinkBand>
+          )}
+          {/* On a phone today's goal comes first; on a wide screen the path leads and the rest sits beside it. */}
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+            <div className="space-y-5 lg:order-2">
+              <TodayCard journey={data} />
+              {health?.voice_agent && <TalkCard />}
+            </div>
+            <div className="space-y-5">
+              <PathCard journey={data} />
+              {data.review.length > 0 && <ReviewCard journey={data} />}
+            </div>
           </div>
-          {health?.voice_agent && <TalkBanner />}
-          {!data.checkup_done && <CheckupBanner />}
-          <PathCard journey={data} />
-          {data.review.length > 0 && <ReviewCard journey={data} />}
           <Panel className="progress-item p-6 sm:p-8">
             <SectionLabel
-              icon={<TrophyIcon weight="fill" />}
               action={
                 <span className="text-[13px] text-muted-foreground tabular-nums">
                   {data.badges.filter((b) => b.earned).length} of {data.badges.length}
@@ -375,7 +341,7 @@ export default function JourneyPage() {
               Badges
             </SectionLabel>
             <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-              {data.badges.map((badge, index) => (
+              {[...data.badges].sort((a, b) => Number(b.earned) - Number(a.earned)).map((badge, index) => (
                 <BadgeTile key={badge.id} badge={badge} index={index} />
               ))}
             </ul>

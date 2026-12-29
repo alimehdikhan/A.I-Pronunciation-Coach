@@ -22,6 +22,7 @@ export function useHeadlineReveal(ref: RefObject<HTMLElement | null>, deps: unkn
         SplitText.create(el, {
           type: 'words',
           mask: 'words',
+          wordsClass: 'reveal-word',
           autoSplit: true,
           onSplit: (self) => gsap.from(self.words, { yPercent: 110, opacity: 0, duration: 0.9, stagger: 0.06, ease: 'expo.out' }),
         })

@@ -1,4 +1,4 @@
-import { FireIcon, TrendDownIcon, TrendUpIcon, TrophyIcon, CalendarCheckIcon } from '@phosphor-icons/react'
+import { TrendDownIcon, TrendUpIcon, } from '@phosphor-icons/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { Panel } from '@/components/common'
 import { CountUp, ScoreRing } from '@/components/ui/score-ring'
@@ -8,12 +8,15 @@ import type { Analytics } from '@/lib/types'
 import { cn, scoreTone, toneText } from '@/lib/utils'
 import { useSettings } from '@/store/settings'
 
-function Fact({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+function Fact({ label, value, note }: { label: string; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-fill px-3 py-1.5 text-[13px] font-medium">
-      {icon}
-      {children}
-    </span>
+    <div className="min-w-0">
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-[24px] leading-none font-semibold tracking-[-0.025em] tabular-nums">
+        {value}
+        {note && <span className="ml-1.5 text-[14px] font-normal tracking-normal text-muted-foreground">{note}</span>}
+      </dd>
+    </div>
   )
 }
 
@@ -27,54 +30,51 @@ export function ProgressHero({ username, analytics }: { username: string; analyt
   const average = Math.round(analytics.average_score)
 
   return (
-    <Panel className="progress-item p-6 sm:p-8">
-      <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-8">
-        <div className="flex shrink-0 flex-col items-center gap-2">
-          <ScoreRing value={average} size={132} stroke={12}>
-            <span className={cn('headline text-[38px] tabular-nums', toneText[scoreTone(average)])}>
+    <Panel className="progress-item p-6 sm:p-9">
+      <div className="grid items-center gap-x-12 gap-y-7 md:grid-cols-[auto_minmax(0,1fr)]">
+        <div className="flex flex-col items-center gap-3">
+          <ScoreRing value={average} size={176} stroke={15}>
+            <span className={cn('headline text-[58px] tabular-nums', toneText[scoreTone(average)])}>
               <CountUp value={average} />
             </span>
           </ScoreRing>
-          <span className="text-[13px] font-medium text-muted-foreground">Your usual score</span>
+          <span className="text-[14px] text-muted-foreground">Your usual score</span>
         </div>
 
-        <div className="min-w-0 flex-1 text-center sm:text-left">
+        <div className="min-w-0">
           {isLoading ? (
             <>
-              <Skeleton className="mx-auto h-6 w-3/4 sm:mx-0" />
-              <Skeleton className="mx-auto mt-3 h-4 w-full sm:mx-0" />
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="mt-4 h-4 w-full" />
+              <Skeleton className="mt-2 h-4 w-2/3" />
             </>
           ) : (
-            <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
-              <h2 className="headline text-[24px] leading-tight">
+            <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
+              <h2 className="headline text-[28px] text-balance sm:text-[36px]">
                 {report?.headline ?? (change !== null && change > 0 ? `Up ${change} points since you started` : 'Keep going, you are building a habit')}
               </h2>
-              {report?.summary && <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{report.summary}</p>}
+              {report?.summary && <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-pretty text-muted-foreground">{report.summary}</p>}
             </motion.div>
           )}
 
-          <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
-            <Fact icon={<TrophyIcon size={15} weight="fill" className="text-[#ff9f0a]" />}>Best {Math.round(analytics.best_score)}</Fact>
-            <Fact icon={<FireIcon size={15} weight="fill" className="text-[#ff453a]" />}>
-              {analytics.streak_days} {analytics.streak_days === 1 ? 'day' : 'days'} in a row
-            </Fact>
-            <Fact icon={<CalendarCheckIcon size={15} weight="fill" className="text-[#30d158]" />}>
-              {analytics.sessions_this_week} {analytics.sessions_this_week === 1 ? 'practice' : 'practices'} this week
-            </Fact>
-            {change !== null && change !== 0 && (
-              <Fact
-                icon={
-                  change > 0 ? (
-                    <TrendUpIcon size={15} weight="bold" className="text-good" />
-                  ) : (
-                    <TrendDownIcon size={15} weight="bold" className="text-warn" />
-                  )
-                }
-              >
-                {change > 0 ? `Up ${change}` : `Down ${Math.abs(change)}`} since you started
-              </Fact>
-            )}
-          </div>
+          <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-5 border-t border-border pt-6 sm:grid-cols-4">
+            <Fact label="Best score" value={Math.round(analytics.best_score)} />
+            <Fact label="Streak" value={analytics.streak_days} note={analytics.streak_days === 1 ? 'day' : 'days'} />
+            <Fact label="This week" value={analytics.sessions_this_week} note={analytics.sessions_this_week === 1 ? 'try' : 'tries'} />
+            <Fact
+              label="Since you started"
+              value={
+                change === null ? (
+                  '—'
+                ) : (
+                  <span className={cn('inline-flex items-center gap-1', change > 0 ? 'text-good' : change < 0 ? 'text-warn' : '')}>
+                    {change > 0 ? <TrendUpIcon size={20} weight="bold" /> : change < 0 ? <TrendDownIcon size={20} weight="bold" /> : null}
+                    {change > 0 ? `+${change}` : change}
+                  </span>
+                )
+              }
+            />
+          </dl>
         </div>
       </div>
     </Panel>

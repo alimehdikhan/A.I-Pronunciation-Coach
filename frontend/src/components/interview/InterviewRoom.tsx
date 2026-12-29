@@ -805,7 +805,7 @@ export function InterviewRoom({
       {/* A video call: the interviewer fills the stage, you are the small window, the question is the caption. */}
       <section
         aria-label="Interview"
-        className="dark overflow-hidden rounded-[28px] bg-[#0b0b0d] text-foreground shadow-[0_30px_80px_-40px_rgb(0_0_0/0.6)] ring-1 ring-white/10"
+        className="dark overflow-hidden rounded-3xl bg-[#0b0b0d] text-foreground shadow-[0_30px_80px_-40px_rgb(0_0_0/0.6)] ring-1 ring-white/10"
       >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-2 text-[13px]">
@@ -838,7 +838,7 @@ export function InterviewRoom({
           )}
         </div>
 
-        <div className="relative mx-2 overflow-hidden rounded-[22px] bg-[radial-gradient(120%_90%_at_50%_0%,#202026_0%,#0e0e11_70%)] sm:mx-3">
+        <div className="relative mx-2 overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_50%_0%,#202026_0%,#0e0e11_70%)] sm:mx-3">
           <div className="flex min-h-[440px] flex-col items-center justify-start px-4 pt-20 pb-44 sm:min-h-[480px] sm:justify-center sm:pt-16 sm:pb-44">
             <button
               type="button"

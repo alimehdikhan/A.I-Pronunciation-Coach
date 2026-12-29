@@ -245,7 +245,7 @@ export function HelpPage() {
         {/* Cards, not prose: the list keeps its meaning but none of the document list styling. */}
         <ol className="grid list-none gap-3 pl-0 sm:grid-cols-2 [&>li]:m-0">
           {STEPS.map(({ icon: IconComp, title, text }, i) => (
-            <li key={title} className="flex gap-4 rounded-[22px] bg-fill p-5 sm:p-6">
+            <li key={title} className="flex gap-4 rounded-2xl bg-fill p-5 sm:p-6">
               <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-primary-soft text-primary">
                 <IconComp size={22} weight="duotone" />
               </span>

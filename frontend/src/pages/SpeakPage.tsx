@@ -1,7 +1,5 @@
 import {
-  ArrowRightIcon,
   ArrowsClockwiseIcon,
-  BriefcaseIcon,
   ClockIcon,
   GaugeIcon,
   InfoIcon,
@@ -14,9 +12,8 @@ import {
 } from '@phosphor-icons/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { LockedResults } from '@/components/auth/SignInGate'
-import { Panel, Pill, Segmented, SectionLabel } from '@/components/common'
+import { LinkBand, Panel, Pill, Segmented, SectionLabel } from '@/components/common'
 import { ListenLong } from '@/components/interview/ListenLong'
 import { PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
@@ -83,7 +80,7 @@ function Answer({ result }: { result: SpeakResult }) {
       </div>
 
       <div>
-        <SectionLabel icon={<MicrophoneIcon weight="fill" />}>What you said</SectionLabel>
+        <SectionLabel>What you said</SectionLabel>
         <p className="text-[18px] leading-relaxed">
           {result.words.map((w) => {
             const slip = reported.get(w.index)
@@ -189,55 +186,33 @@ export default function SpeakPage() {
         }
       />
 
-      {kind === 'interview' && (
-        <Link
-          to="/interview"
-          className="group mb-5 flex items-center gap-4 rounded-[24px] border border-primary/25 bg-primary-soft px-5 py-4 transition-[background-color,transform] duration-150 ease-out hover:bg-primary-soft/80 active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-        >
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-white">
-            <BriefcaseIcon size={22} weight="fill" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[15px] font-semibold">Take a full mock interview</span>
-            <span className="block text-[13px] text-muted-foreground">
-              A voice interviewer asks every question aloud, follows up, and gives you a full report.
-            </span>
-          </span>
-          <ArrowRightIcon
-            weight="bold"
-            className="shrink-0 text-primary transition-transform duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5"
-          />
-        </Link>
-      )}
-
-      <Panel className="p-6 sm:p-8">
+      <Panel className="p-5 sm:p-6">
         {isLoading || !prompt ? (
-          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-[380px] w-full rounded-2xl" />
         ) : (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[13px] font-semibold text-primary">{bank?.kinds[kind].label}</div>
-                <h2 className="headline mt-1 text-[26px] sm:text-[30px]">{prompt.title}</h2>
-                {prompt.hint && <p className="mt-2 text-[15px] text-muted-foreground">{prompt.hint}</p>}
+          <div className="flex min-h-[380px] flex-col gap-10 sm:min-h-[440px]">
+            <div className="flex flex-1 flex-col gap-8">
+              <div className="flex items-center justify-between gap-2">
+                <ListenLong text={[prompt.title, ...(prompt.points ?? [])].join(' ')} speakKey={`prompt:${prompt.id}`} className="bg-fill shadow-none" />
+                <Button variant="secondary" size="sm" onClick={next} disabled={recording}>
+                  <ArrowsClockwiseIcon weight="bold" /> Another <Kbd className="ml-1 hidden sm:inline-flex">N</Kbd>
+                </Button>
+              </div>
+              <div className="mx-auto flex max-w-3xl flex-1 flex-col items-center justify-center text-center">
+                <h2 className="headline text-[32px] text-balance sm:text-[48px]">{prompt.title}</h2>
+                {prompt.hint && <p className="mt-4 text-[17px] text-pretty text-muted-foreground">{prompt.hint}</p>}
                 {prompt.points && (
-                  <ul className="mt-3 list-disc space-y-1 pl-5 text-[15px] text-muted-foreground">
-                    <li className="list-none -ml-5 font-medium text-foreground">You should say:</li>
+                  <ul className="mt-5 list-disc space-y-1.5 pl-5 text-left text-[16px] text-muted-foreground">
+                    <li className="-ml-5 list-none font-medium text-foreground">You should say:</li>
                     {prompt.points.map((point) => (
                       <li key={point}>{point}</li>
                     ))}
                   </ul>
                 )}
               </div>
-              <div className="flex items-center gap-2">
-                <ListenLong text={[prompt.title, ...(prompt.points ?? [])].join(' ')} speakKey={`prompt:${prompt.id}`} className="bg-fill shadow-none" />
-                <Button variant="secondary" size="sm" onClick={next} disabled={recording}>
-                  <ArrowsClockwiseIcon weight="bold" /> Another <Kbd className="ml-1 hidden sm:inline-flex">N</Kbd>
-                </Button>
-              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3 pb-4 sm:pb-6">
               {prepSeconds > 0 && prepLeft == null && !recording && !evaluate.data && (
                 <Button variant="secondary" onClick={startPrep}>
                   <TimerIcon weight="fill" /> Prepare for {prepSeconds} s
@@ -252,7 +227,7 @@ export default function SpeakPage() {
                 </span>
               )}
               {prepLeft === 0 && <span className="text-[15px] font-semibold text-primary">Time’s up. Start speaking.</span>}
-              <Button size="lg" onClick={toggle} disabled={evaluate.isPending} className={cn('h-12 px-6', recording && 'bg-bad hover:bg-bad/90')}>
+              <Button size="lg" onClick={toggle} disabled={evaluate.isPending} className={cn('h-14 px-8 text-[16px]', recording && 'bg-bad hover:bg-bad/90')}>
                 {evaluate.isPending ? (
                   <>
                     <SpinnerGapIcon className="motion-safe:animate-spin" /> Listening back…
@@ -269,7 +244,7 @@ export default function SpeakPage() {
                 <Kbd className="ml-1 hidden bg-white/20 text-white sm:inline-flex">Space</Kbd>
               </Button>
             </div>
-            {evaluate.isError && <p className="text-[14px] text-bad">Could not score that answer. Try again.</p>}
+            {evaluate.isError && <p className="pb-4 text-center text-[14px] text-bad">Could not score that answer. Try again.</p>}
           </div>
         )}
       </Panel>
@@ -284,6 +259,12 @@ export default function SpeakPage() {
             <LockedResults />
           )}
         </div>
+      )}
+
+      {kind === 'interview' && (
+        <LinkBand to="/interview" title="Take a full mock interview" className="mt-5">
+          A voice interviewer asks every question aloud, follows up, and gives you a full report.
+        </LinkBand>
       )}
     </>
   )

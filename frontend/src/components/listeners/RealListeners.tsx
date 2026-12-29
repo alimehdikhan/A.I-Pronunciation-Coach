@@ -87,7 +87,6 @@ function HelpOthers({ username }: { username: string }) {
   return (
     <Panel className="p-6 sm:p-8">
       <SectionLabel
-        icon={<EarIcon weight="fill" />}
         action={
           next.data && (
             <span className="text-[13px] text-muted-foreground">
@@ -253,7 +252,7 @@ function MyRecordings({ username }: { username: string }) {
   })
   return (
     <Panel className="p-6 sm:p-8">
-      <SectionLabel icon={<UsersThreeIcon weight="fill" />}>What real people understood of you</SectionLabel>
+      <SectionLabel>What real people understood of you</SectionLabel>
       {isLoading ? (
         <Skeleton className="h-32 w-full rounded-2xl" />
       ) : isError ? (

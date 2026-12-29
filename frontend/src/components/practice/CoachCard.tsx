@@ -1,5 +1,5 @@
 import { useSoundName } from '@/lib/soundNames'
-import { ArrowRightIcon, SparkleIcon, TargetIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, TargetIcon } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { Pill, SectionLabel } from '@/components/common'
@@ -79,7 +79,6 @@ export function CoachCard({
   return (
     <div className="surface results-item p-6 sm:p-8">
       <SectionLabel
-        icon={<SparkleIcon weight="fill" />}
         action={data ? <Pill tone={data.source === 'groq' ? 'primary' : 'neutral'}>{data.source === 'groq' ? 'AI coach' : 'Tips'}</Pill> : undefined}
       >
         Your coach

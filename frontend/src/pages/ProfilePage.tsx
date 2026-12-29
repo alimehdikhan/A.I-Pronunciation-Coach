@@ -1,9 +1,9 @@
-import { CalendarBlankIcon, DatabaseIcon, ShareNetworkIcon, DevicesIcon, FireIcon, KeyIcon, LockKeyIcon, SignInIcon, SignOutIcon, TargetIcon, TrashIcon, TrophyIcon, UserCirclePlusIcon, UserIcon } from '@phosphor-icons/react'
+import { CalendarBlankIcon, KeyIcon, SignInIcon, SignOutIcon, TrashIcon, UserCirclePlusIcon, } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { Pill, SectionLabel } from '@/components/common'
+import { Pill, } from '@/components/common'
 import { StorageNotice } from '@/components/auth/StorageNotice'
 import { PageHeader } from '@/components/layout/AppShell'
 import { LegalLinks } from '@/components/site/LegalLinks'
@@ -31,24 +31,24 @@ function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Something went wrong. Try again.'
 }
 
-function Stat({ icon, label, value }: { icon: ReactNode; label: string; value: ReactNode }) {
+function Stat({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-fill p-4">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-4 [&_svg]:text-primary">
-        {icon}
-        {label}
-      </div>
-      <div className="mt-1.5 text-[26px] leading-none font-semibold tracking-tight tabular-nums">{value}</div>
+    <div>
+      <dt className="text-[13px] text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-[26px] leading-none font-semibold tracking-[-0.025em] tabular-nums">{value}</dd>
     </div>
   )
 }
 
-function Card({ title, description, icon, children }: { title: string; description?: string; icon?: ReactNode; children: ReactNode }) {
+/** One group of settings: what it is on the left, the controls on the right. */
+function Card({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="surface p-6 sm:p-8">
-      <SectionLabel icon={icon}>{title}</SectionLabel>
-      {description && <p className="-mt-2 mb-5 text-[14px] leading-relaxed text-muted-foreground">{description}</p>}
-      {children}
+    <section className="grid gap-x-10 gap-y-5 p-6 sm:p-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div>
+        <h2 className="text-[18px] font-semibold tracking-[-0.018em]">{title}</h2>
+        {description && <p className="mt-1.5 text-[14px] leading-relaxed text-pretty text-muted-foreground">{description}</p>}
+      </div>
+      <div className="min-w-0">{children}</div>
     </section>
   )
 }
@@ -68,12 +68,12 @@ function Hero({
 }) {
   return (
     <section className="surface flex flex-wrap items-center gap-5 p-6 sm:p-8">
-      <div className="grid size-[72px] shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#a1a1a6] to-[#6e6e73] text-[26px] font-semibold text-white">
+      <div className="grid size-[72px] shrink-0 place-items-center rounded-full bg-primary-solid text-[26px] font-semibold text-white">
         {name ? initials(name) : '?'}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h2 className="headline truncate text-[28px]">{name || 'Guest'}</h2>
+          <h2 className="headline truncate text-[30px] sm:text-[36px]">{name || 'Guest'}</h2>
           <Pill tone={guest ? 'neutral' : 'primary'}>{guest ? 'Guest' : 'Account'}</Pill>
         </div>
         <div className="mt-1 text-[15px] text-muted-foreground">
@@ -102,12 +102,12 @@ function GuestPrompt() {
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap gap-2">
-        <Button asChild size="lg" className="rounded-xl">
+        <Button asChild size="lg">
           <Link to="/signup">
             <UserCirclePlusIcon weight="bold" /> Create account
           </Link>
         </Button>
-        <Button asChild size="lg" variant="secondary" className="rounded-xl">
+        <Button asChild size="lg" variant="secondary">
           <Link to="/login">
             <SignInIcon weight="bold" /> Sign in
           </Link>
@@ -183,7 +183,7 @@ function NamesForm({ username, displayName }: { username: string; displayName: s
         size="lg"
         variant="secondary"
         disabled={!shownValid || !handleValid || !changed || save.isPending}
-        className="h-11 rounded-xl"
+        className="h-11"
       >
         Save changes
       </Button>
@@ -238,7 +238,7 @@ function PasswordForm({ googleOnly }: { googleOnly: boolean }) {
       />
       <div className="sm:col-span-2">
         {change.error && <p className="mb-3 text-xs text-bad">{errorText(change.error)}</p>}
-        <Button type="submit" size="lg" variant="secondary" disabled={!ready || change.isPending} className="h-11 rounded-xl">
+        <Button type="submit" size="lg" variant="secondary" disabled={!ready || change.isPending} className="h-11">
           <KeyIcon weight="bold" /> {googleOnly ? 'Add a password' : 'Change password'}
         </Button>
       </div>
@@ -396,7 +396,7 @@ export default function ProfilePage() {
       <div className="space-y-5">
         <StorageNotice />
         {isLoading ? (
-          <Skeleton className="h-32 w-full rounded-[30px]" />
+          <Skeleton className="h-32 w-full rounded-3xl" />
         ) : (
           <Hero
             name={profile?.display_name ?? username}
@@ -410,28 +410,29 @@ export default function ProfilePage() {
         {!isLoading && !signedIn && <GuestPrompt />}
 
         {username && (
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat icon={<TargetIcon weight="fill" />} label="Attempts" value={stats?.total_practice_sessions ?? '—'} />
-            <Stat icon={<TrophyIcon weight="fill" />} label="Best score" value={stats ? Math.round(stats.best_score) : '—'} />
-            <Stat icon={<FireIcon weight="fill" />} label="Streak" value={stats ? `${stats.streak_days}d` : '—'} />
-            <Stat icon={<DevicesIcon weight="fill" />} label={signedIn ? 'Devices' : 'Practice days'} value={signedIn ? (profile?.devices ?? '—') : (stats?.practice_days ?? '—')} />
-          </section>
+          <dl className="surface grid grid-cols-2 gap-x-6 gap-y-6 p-6 sm:grid-cols-4 sm:px-8 sm:py-7">
+            <Stat label="Attempts" value={stats?.total_practice_sessions ?? '—'} />
+            <Stat label="Best score" value={stats ? Math.round(stats.best_score) : '—'} />
+            <Stat label="Streak" value={stats ? `${stats.streak_days}d` : '—'} />
+            <Stat label={signedIn ? 'Devices' : 'Practice days'} value={signedIn ? (profile?.devices ?? '—') : (stats?.practice_days ?? '—')} />
+          </dl>
         )}
 
+        <div className="surface divide-y divide-border">
         {signedIn && (
           <>
-            <Card icon={<UserIcon weight="fill" />} title="Names" description="Your display name is what you see in the app. Your username is the unique handle your history is saved under.">
+            <Card title="Names" description="Your display name is what you see in the app. Your username is the unique handle your history is saved under.">
               <NamesForm username={profile!.username} displayName={profile!.display_name} />
             </Card>
 
-            <Card icon={<LockKeyIcon weight="fill" />} title="Password" description="Changing it signs out every other device.">
+            <Card title="Password" description="Changing it signs out every other device.">
               <PasswordForm googleOnly={account?.account === true && !!account.google_only} />
             </Card>
 
-            <Card icon={<DevicesIcon weight="fill" />} title="Session">
+            <Card title="Session">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="text-[14px] text-muted-foreground">Signed in as {profile!.email} on {profile!.devices} {profile!.devices === 1 ? 'device' : 'devices'}.</p>
-                <Button variant="secondary" size="lg" className="h-11 rounded-xl" disabled={logout.isPending} onClick={() => logout.mutate()}>
+                <Button variant="secondary" size="lg" className="h-11" disabled={logout.isPending} onClick={() => logout.mutate()}>
                   <SignOutIcon weight="bold" /> Sign out of this device
                 </Button>
               </div>
@@ -440,7 +441,7 @@ export default function ProfilePage() {
         )}
 
         {!!shares?.shares.some((s) => s.active) && (
-          <Card icon={<ShareNetworkIcon weight="fill" />} title="Shared with teachers" description="Links you created for a teacher. Each stops after 7 days; stopping one early deletes its recording. Comments stay on your attempt.">
+          <Card title="Shared with teachers" description="Links you created for a teacher. Each stops after 7 days; stopping one early deletes its recording. Comments stay on your attempt.">
             <ul className="divide-y divide-border">
               {shares.shares
                 .filter((s) => s.active)
@@ -460,14 +461,14 @@ export default function ProfilePage() {
         )}
 
         {username && (
-          <Card icon={<DatabaseIcon weight="fill" />} title="Your data">
+          <Card title="Your data">
             <div className="divide-y divide-border">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-5">
                 <div>
                   <div className="text-[15px] font-medium">Delete practice history</div>
                   <div className="text-[13px] text-muted-foreground">Removes every attempt and mock interview, and resets your trends. Your {signedIn ? 'account' : 'name'} stays.</div>
                 </div>
-                <Button variant="secondary" className="rounded-xl" onClick={() => setConfirm('history')}>
+                <Button variant="secondary" onClick={() => setConfirm('history')}>
                   <TrashIcon weight="bold" /> Delete history
                 </Button>
               </div>
@@ -478,7 +479,7 @@ export default function ProfilePage() {
                     Your before-and-after recordings{baseline?.stored_audio ? ` (${baseline.stored_audio})` : ''}. Deleting removes the audio and keeps the scores.
                   </div>
                 </div>
-                <Button variant="secondary" className="rounded-xl" disabled={!baseline?.stored_audio || removeRecordings.isPending} onClick={() => removeRecordings.mutate()}>
+                <Button variant="secondary" disabled={!baseline?.stored_audio || removeRecordings.isPending} onClick={() => removeRecordings.mutate()}>
                   <TrashIcon weight="bold" /> Delete recordings
                 </Button>
               </div>
@@ -488,7 +489,7 @@ export default function ProfilePage() {
                     <div className="text-[15px] font-medium text-bad">Delete account</div>
                     <div className="text-[13px] text-muted-foreground">Permanently removes your account, history and sign-ins. This cannot be undone.</div>
                   </div>
-                  <Button variant="destructive" className="rounded-xl" onClick={() => setConfirm('account')}>
+                  <Button variant="destructive" onClick={() => setConfirm('account')}>
                     Delete account
                   </Button>
                 </div>
@@ -496,6 +497,7 @@ export default function ProfilePage() {
             </div>
           </Card>
         )}
+        </div>
       </div>
 
       <LegalLinks className="mt-8 justify-center" />

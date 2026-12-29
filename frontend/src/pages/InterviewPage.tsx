@@ -165,7 +165,7 @@ export default function InterviewPage({ tab = 'mock' }: { tab?: InterviewTab }) 
       <>
         {back}
         {report.isLoading ? (
-          <Skeleton className="h-96 w-full rounded-[30px]" />
+          <Skeleton className="h-96 w-full rounded-3xl" />
         ) : report.isError || !report.data ? (
           <Panel className="p-8 text-center">
             <p className="text-[15px] text-muted-foreground">That interview couldn’t be loaded. It may have been deleted.</p>

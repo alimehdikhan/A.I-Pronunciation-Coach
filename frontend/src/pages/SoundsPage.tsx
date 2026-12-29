@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { MagnifyingGlassIcon, } from '@phosphor-icons/react'
 import { useMemo, useRef, useState } from 'react'
 import { EmptyState, Segmented } from '@/components/common'
 import { PageHeader } from '@/components/layout/AppShell'
@@ -6,11 +6,9 @@ import { DifficultyDots } from '@/components/tutor/PhonemeGuide'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useScrollReveal } from '@/lib/gsap'
-import { trackSpotlight } from '@/lib/pointer'
 import { describeSound, GROUP_PLAIN, voiceText } from '@/lib/plain'
 import { useAnalytics, useLearnerOptions, usePhonemes } from '@/lib/queries'
 import type { PhonemeSummary } from '@/lib/types'
-import { cn } from '@/lib/utils'
 import { useSettings } from '@/store/settings'
 import { useUI } from '@/store/ui'
 
@@ -25,15 +23,14 @@ function SoundTile({ phoneme, mistakes, onOpen }: { phoneme: PhonemeSummary; mis
     <button
       type="button"
       onClick={onOpen}
-      onPointerMove={trackSpotlight}
       title={`Tap to see how to make this sound (${phoneme.symbol})`}
-      className="sound-tile spotlight lift surface flex flex-col items-start gap-3 rounded-[22px] p-4 text-left sm:p-5"
+      className="sound-tile lift surface flex min-h-[128px] flex-col items-start justify-between gap-4 rounded-2xl p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="flex w-full items-start justify-between gap-2">
-        <span className="text-[30px] leading-none font-semibold tracking-tight sm:text-[36px]">{spelled}</span>
+        <span className="text-[38px] leading-[0.9] font-semibold tracking-[-0.035em]">{spelled}</span>
         {mistakes ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-bad-soft px-2 py-0.5 text-[11px] font-semibold text-bad">
-            <WarningCircleIcon size={12} weight="fill" /> {mistakes}
+          <span className="text-[12px] font-medium whitespace-nowrap text-bad tabular-nums">
+            {mistakes} {mistakes === 1 ? 'miss' : 'misses'}
           </span>
         ) : (
           <DifficultyDots level={phoneme.difficulty} />
@@ -44,6 +41,35 @@ function SoundTile({ phoneme, mistakes, onOpen }: { phoneme: PhonemeSummary; mis
         <div className="truncate text-[13px] text-muted-foreground">{second}</div>
       </div>
     </button>
+  )
+}
+
+/** A family of sounds: what they share on the left, the sounds themselves on the right. */
+function Family({
+  title,
+  hint,
+  items,
+  mistakes,
+  onOpen,
+}: {
+  title: string
+  hint?: string
+  items: PhonemeSummary[]
+  mistakes: Record<string, number>
+  onOpen: (symbol: string) => void
+}) {
+  return (
+    <section className="grid gap-x-8 gap-y-5 py-8 first:pt-0 lg:grid-cols-[210px_minmax(0,1fr)]">
+      <div className="lg:sticky lg:top-8 lg:self-start">
+        <h2 className="text-[21px] leading-tight font-semibold tracking-[-0.022em] text-balance">{title}</h2>
+        {hint && <p className="mt-1.5 max-w-[34ch] text-[14px] leading-relaxed text-pretty text-muted-foreground">{hint}</p>}
+      </div>
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-6">
+        {items.map((p) => (
+          <SoundTile key={p.symbol} phoneme={p} mistakes={mistakes[p.symbol]} onOpen={() => onOpen(p.symbol)} />
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -110,7 +136,7 @@ export default function SoundsPage() {
       {isLoading && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           {Array.from({ length: 12 }).map((_, i) => (
-            <Skeleton key={i} className="h-36 rounded-[22px]" />
+            <Skeleton key={i} className="h-36 rounded-2xl" />
           ))}
         </div>
       )}
@@ -119,32 +145,25 @@ export default function SoundsPage() {
         <EmptyState icon={<MagnifyingGlassIcon />} title="No sounds match" description="Try a different word or sound." />
       )}
 
-      <div className="space-y-10">
+      <div className="divide-y divide-border">
         {filter === 'all' && !query.trim() && forYou.length > 0 && (
-          <section>
-            <div className="mb-4 flex items-baseline gap-3">
-              <h2 className="text-[22px] font-semibold tracking-tight">Usually hard for {nativeLanguage} speakers</h2>
-              <p className="hidden text-[14px] text-muted-foreground sm:block">A good place to start. Tap one to see why.</p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-              {forYou.map((p) => (
-                <SoundTile key={p.symbol} phoneme={p} mistakes={mistakes[p.symbol]} onOpen={() => openPhoneme(p.symbol)} />
-              ))}
-            </div>
-          </section>
+          <Family
+            title={`Usually hard for ${nativeLanguage} speakers`}
+            hint="A good place to start. Tap one to see why."
+            items={forYou}
+            mistakes={mistakes}
+            onOpen={openPhoneme}
+          />
         )}
         {groups.map(([group, items]) => (
-          <section key={group}>
-            <div className="mb-4 flex items-baseline gap-3">
-              <h2 className="text-[22px] font-semibold tracking-tight">{GROUP_PLAIN[group]?.title ?? group}</h2>
-              <p className="hidden text-[14px] text-muted-foreground sm:block">{GROUP_PLAIN[group]?.hint}</p>
-            </div>
-            <div className={cn('grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6')}>
-              {items.map((p) => (
-                <SoundTile key={p.symbol} phoneme={p} mistakes={mistakes[p.symbol]} onOpen={() => openPhoneme(p.symbol)} />
-              ))}
-            </div>
-          </section>
+          <Family
+            key={group}
+            title={GROUP_PLAIN[group]?.title ?? group}
+            hint={GROUP_PLAIN[group]?.hint}
+            items={items}
+            mistakes={mistakes}
+            onOpen={openPhoneme}
+          />
         ))}
       </div>
     </div>

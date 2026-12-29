@@ -1,35 +1,45 @@
+import { ArrowRightIcon } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { ToggleGroup } from 'radix-ui'
 import type { HTMLAttributes, ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 
-/** Elevated content surface (white card on light, #1c1c1e on dark). */
+/** Elevated content surface (a white card on light, a lit near-black one on dark). */
 export function Panel({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('surface', className)} {...props} />
 }
 
-/** Small uppercase section heading, Apple Settings style. */
-export function SectionLabel({
-  icon,
-  children,
-  action,
-  className,
-}: {
-  icon?: ReactNode
-  children: ReactNode
-  action?: ReactNode
-  className?: string
-}) {
+/** The heading of a card or a section inside one, with room for a control on the right. */
+export function SectionLabel({ children, action, className }: { children: ReactNode; action?: ReactNode; className?: string }) {
   return (
     // Wraps rather than squeezing: on a phone a wide action (a segmented control, a button) moves under the title.
-    <div className={cn('mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2', className)}>
-      <h3 className="flex items-center gap-2 text-[13px] font-semibold text-muted-foreground [&_svg]:size-4 [&_svg]:text-primary">
-        {icon}
-        {children}
-      </h3>
+    <div className={cn('mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3', className)}>
+      <h2 className="text-[18px] leading-snug font-semibold tracking-[-0.018em]">{children}</h2>
       {action}
     </div>
+  )
+}
+
+/** A quiet way through to a related page: a line of text and an arrow, never louder than the page it sits on. */
+export function LinkBand({ to, title, children, className }: { to: string; title: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <Link
+      to={to}
+      className={cn(
+        'surface group flex items-center gap-4 px-5 py-4 outline-none transition-transform duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary active:scale-[0.99] sm:px-6',
+        className,
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold">{title}</span>
+        <span className="mt-0.5 block text-[14px] text-pretty text-muted-foreground">{children}</span>
+      </span>
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-fill text-primary transition-[background-color,transform] duration-200 ease-out [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:bg-fill-strong">
+        <ArrowRightIcon size={16} weight="bold" />
+      </span>
+    </Link>
   )
 }
 
@@ -110,7 +120,7 @@ export function Segmented<T extends string>({
             {active && (
               <motion.span
                 layoutId={layoutId}
-                className="absolute inset-0 -z-10 rounded-[8px] bg-card shadow-[0_1px_3px_rgb(0_0_0/0.12),0_1px_1px_rgb(0_0_0/0.04)] dark:bg-[#636366]"
+                className="absolute inset-0 -z-10 rounded-[8px] bg-card shadow-[0_1px_3px_rgb(0_0_0/0.12),0_1px_1px_rgb(0_0_0/0.04)] dark:bg-[#3b3d44]"
                 transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
               />
             )}
@@ -138,7 +148,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-6 py-16 text-center', className)}>
-      <div className="mb-5 grid size-16 place-items-center rounded-[20px] bg-fill text-primary [&_svg]:size-8">{icon}</div>
+      <div className="mb-5 grid size-16 place-items-center rounded-2xl bg-fill text-primary [&_svg]:size-8">{icon}</div>
       <h3 className="text-[17px] font-semibold tracking-tight">{title}</h3>
       {description && <p className="mt-1.5 max-w-sm text-[15px] text-muted-foreground">{description}</p>}
       {action && <div className="mt-6">{action}</div>}

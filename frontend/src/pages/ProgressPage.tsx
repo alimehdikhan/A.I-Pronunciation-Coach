@@ -1,16 +1,13 @@
 import {
   ArrowRightIcon,
-  CalendarBlankIcon,
   ChartLineUpIcon,
   GaugeIcon,
   LockKeyIcon,
   SparkleIcon,
   TrashIcon,
   UserCirclePlusIcon,
-  WarningCircleIcon,
   WaveformIcon,
-  EarIcon,
-} from '@phosphor-icons/react'
+  } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -168,10 +165,9 @@ export default function ProgressPage() {
       />
 
       {isLoading && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-32 rounded-[30px]" />
-          ))}
+        <div className="space-y-5">
+          <Skeleton className="h-64 rounded-3xl" />
+          <Skeleton className="h-72 rounded-3xl" />
         </div>
       )}
 
@@ -216,7 +212,6 @@ export default function ProgressPage() {
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <Panel className="progress-item p-6 sm:p-8">
               <SectionLabel
-                icon={<ChartLineUpIcon weight="fill" />}
                 action={
                   <Segmented<TrendMetric>
                     layoutId="trend-metric"
@@ -244,11 +239,11 @@ export default function ProgressPage() {
             </Panel>
 
             <Panel className="progress-item flex flex-col p-6 sm:p-8">
-              <SectionLabel icon={<GaugeIcon weight="fill" />}>How you score</SectionLabel>
-              <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-row lg:flex-col xl:flex-row">
+              <SectionLabel>How you score</SectionLabel>
+              <div className="flex flex-1 flex-col items-center justify-center gap-7 sm:flex-row lg:flex-col">
                 <ActivityRings
-                  size={150}
-                  stroke={16}
+                  size={164}
+                  stroke={17}
                   gap={3}
                   rings={[
                     { value: averages.pronunciation ?? null, from: 'var(--ring-move-a)', to: 'var(--ring-move-b)' },
@@ -267,7 +262,7 @@ export default function ProgressPage() {
                             {averages[key] != null ? Math.round(averages[key]!) : '—'}
                           </span>
                         </div>
-                        <div className="text-xs text-subtle">{SCORE_WORDS[key].hint}</div>
+                        <div className="text-[13px] leading-snug text-subtle">{SCORE_WORDS[key].hint}</div>
                       </div>
                     </div>
                   ))}
@@ -278,14 +273,14 @@ export default function ProgressPage() {
 
           {!!analytics.sound_mastery?.length && (
             <Panel className="progress-item p-6 sm:p-8">
-              <SectionLabel icon={<WaveformIcon weight="fill" />}>Sound mastery</SectionLabel>
+              <SectionLabel>Sound mastery</SectionLabel>
               <SoundMasteryGrid sounds={analytics.sound_mastery} />
             </Panel>
           )}
 
           {!!analytics.perception?.length && (
             <Panel className="progress-item p-6 sm:p-8">
-              <SectionLabel icon={<EarIcon weight="fill" />}>Hearing vs saying</SectionLabel>
+              <SectionLabel>Hearing vs saying</SectionLabel>
               <HearingVsSaying perception={analytics.perception} mastery={analytics.sound_mastery ?? []} />
             </Panel>
           )}
@@ -294,12 +289,12 @@ export default function ProgressPage() {
             className={cn('grid gap-5', !!analytics.tricky_words?.length && 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start')}
           >
             <Panel className="progress-item p-6 sm:p-8">
-              <SectionLabel icon={<CalendarBlankIcon weight="fill" />}>Practice calendar</SectionLabel>
+              <SectionLabel>Practice calendar</SectionLabel>
               <ActivityCalendar days={analytics.daily_activity ?? []} />
             </Panel>
             {!!analytics.tricky_words?.length && (
               <Panel className="progress-item p-6 sm:p-8">
-                <SectionLabel icon={<WarningCircleIcon weight="fill" />}>Tricky words</SectionLabel>
+                <SectionLabel>Tricky words</SectionLabel>
                 <TrickyWords words={analytics.tricky_words} />
               </Panel>
             )}

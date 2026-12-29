@@ -35,7 +35,7 @@ function AnalyzingLabel() {
   )
 }
 
-const ORB_SIZE = 152
+const ORB_SIZE = 168
 
 export function Recorder({
   state,
@@ -99,7 +99,7 @@ export function Recorder({
   )
 
   return (
-    <div className="flex flex-col items-center gap-5">
+    <div className="flex flex-col items-center gap-4">
       <OrbGuide step={guideStep} id={guideId} onSkip={() => setGuideSeen(true)} />
 
       <motion.button
@@ -112,7 +112,7 @@ export function Recorder({
           'relative rounded-full outline-none focus-visible:ring-4 focus-visible:ring-ring/40 focus-visible:ring-offset-4 focus-visible:ring-offset-card',
           !interactive && (analyzing ? 'cursor-progress' : 'cursor-not-allowed'),
         )}
-        animate={{ opacity: disabled && !recording ? 0.5 : 1, filter: disabled && !recording ? 'saturate(0.2)' : 'saturate(1)' }}
+        animate={{ opacity: disabled && !recording ? 0.7 : 1 }}
         whileHover={interactive ? { scale: 1.03 } : undefined}
         whileTap={interactive ? { scale: 0.97 } : undefined}
         transition={{ type: 'spring', bounce: 0.3, duration: 0.5 }}

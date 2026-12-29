@@ -74,7 +74,7 @@ export function InterviewSetup({ onStart }: { onStart: (session: InterviewStart)
   })
   const start = useMutation({ mutationFn: api.interviewStart, onSuccess: onStart, onError: showError })
 
-  if (isLoading) return <Skeleton className="h-[520px] w-full rounded-[30px]" />
+  if (isLoading) return <Skeleton className="h-[520px] w-full rounded-3xl" />
   if (isError || !options) {
     return (
       <Panel className="p-8 text-center">
@@ -163,60 +163,55 @@ export function InterviewSetup({ onStart }: { onStart: (session: InterviewStart)
 
       <StepBody step={current}>
         {current === 'kind' && (
-          <div className="space-y-7">
-            {groups.map((group) => (
-              <section key={group.title} aria-label={group.title}>
-                <h3 className="mb-2.5 text-[13px] font-semibold text-muted-foreground">{group.title}</h3>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {group.items.map((t) => {
-                    const kind = KIND[t.id]
-                    const IconComp = kind?.icon ?? BriefcaseIcon
-                    const last = t.id === type.id
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => pick(t)}
-                        className={cn(
-                          'group flex items-center gap-3.5 rounded-2xl bg-fill p-3 text-left outline-none',
-                          'transition-[background-color,box-shadow,transform] duration-150 ease-out hover:bg-fill-strong active:scale-[0.98]',
-                          'focus-visible:ring-2 focus-visible:ring-primary',
-                          last && 'shadow-[inset_0_0_0_1.5px_var(--primary)]',
-                        )}
-                      >
-                        <span
-                          aria-hidden
+          <div className="grid gap-x-3 gap-y-7 lg:grid-cols-4">
+            {groups.map((group) => {
+              const study = group.items.every((t) => STUDY.includes(t.id))
+              return (
+                <section key={group.title} aria-label={group.title} className={study ? undefined : 'lg:col-span-3'}>
+                  <h3 className="mb-3 text-[14px] font-medium text-muted-foreground">{group.title}</h3>
+                  <div className={cn('grid gap-3', study ? 'sm:grid-cols-2 lg:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3')}>
+                    {group.items.map((t) => {
+                      const kind = KIND[t.id]
+                      const IconComp = kind?.icon ?? BriefcaseIcon
+                      const last = t.id === type.id
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => pick(t)}
                           className={cn(
-                            'grid size-11 shrink-0 place-items-center rounded-[13px] bg-gradient-to-b text-white',
-                            'shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_4px_10px_-4px_rgb(0_0_0/0.35)]',
-                            kind?.tile ?? 'from-[#4fa3ff] to-[#0a6cff]',
+                            'group relative flex items-center gap-4 rounded-2xl bg-fill p-4 text-left outline-none sm:min-h-[160px] sm:flex-col sm:items-start sm:gap-5',
+                            'transition-[background-color,transform] duration-150 ease-out hover:bg-fill-strong active:scale-[0.98]',
+                            'focus-visible:ring-2 focus-visible:ring-primary',
+                            last && 'picked',
                           )}
                         >
-                          <IconComp size={22} weight="fill" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2">
-                            <span className="truncate text-[15px] leading-tight font-semibold">{t.label}</span>
-                            {t.id === 'full' && (
-                              <span className="shrink-0 rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
-                                Recommended
-                              </span>
+                          <span
+                            aria-hidden
+                            className={cn(
+                              'grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-b text-white',
+                              'shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_4px_10px_-4px_rgb(0_0_0/0.35)]',
+                              kind?.tile ?? 'from-[#4fa3ff] to-[#0a6cff]',
                             )}
+                          >
+                            <IconComp size={22} weight="fill" />
                           </span>
-                          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{kind?.line ?? t.description}</span>
-                        </span>
-                        {last && <span className="sr-only">(your last choice)</span>}
-                        <CaretRightIcon
-                          aria-hidden
-                          weight="bold"
-                          className="shrink-0 text-subtle transition-transform duration-150 ease-out group-hover:translate-x-0.5"
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            ))}
+                          <span className="min-w-0 flex-1 sm:flex-none">
+                            <span className="block text-[16px] leading-tight font-semibold tracking-[-0.012em]">{t.label}</span>
+                            <span className="mt-1 block text-[14px] leading-snug text-pretty text-muted-foreground">{kind?.line ?? t.description}</span>
+                          </span>
+                          {t.id === 'full' && (
+                            <span className="absolute top-4 right-4 text-[12px] font-medium text-primary max-sm:hidden">Recommended</span>
+                          )}
+                          {last && <span className="sr-only">(your last choice)</span>}
+                          <CaretRightIcon aria-hidden weight="bold" className="shrink-0 text-subtle sm:hidden" />
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              )
+            })}
           </div>
         )}
 

@@ -1,4 +1,4 @@
-import { ArrowClockwiseIcon, ArrowRightIcon, CheckCircleIcon, EarIcon, SpeakerHighIcon, XCircleIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, ArrowRightIcon, CheckCircleIcon, SpeakerHighIcon, XCircleIcon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pill, SectionLabel } from '@/components/common'
@@ -142,7 +142,7 @@ export function ListenDrill({ focus, trials = 20, onFinish }: { focus?: string |
     return v ? `${v.name}, ${v.accent}` : id
   }
 
-  if (isLoading) return <Skeleton className="h-72 w-full rounded-[30px]" />
+  if (isLoading) return <Skeleton className="h-72 w-full rounded-3xl" />
   if (isError || !session) return <p className="text-[15px] text-muted-foreground">Could not start a listening session. Try again in a moment.</p>
   if (!list.length) return <p className="text-[15px] text-muted-foreground">{session.note ?? 'No listening pairs for this sound yet.'}</p>
 
@@ -151,7 +151,6 @@ export function ListenDrill({ focus, trials = 20, onFinish }: { focus?: string |
   return (
     <div>
       <SectionLabel
-        icon={<EarIcon weight="fill" />}
         action={
           <span className="text-[13px] text-muted-foreground tabular-nums">
             {Math.min(index + 1, list.length)} of {list.length} · {right} right
