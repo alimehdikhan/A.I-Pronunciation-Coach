@@ -10,6 +10,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 import { StorageNotice } from '@/components/auth/StorageNotice'
 import { LegalLinks } from '@/components/site/LegalLinks'
 import { Background } from '@/components/layout/Background'
@@ -84,14 +85,14 @@ function strength(password: string): { score: number; label: string; tone: strin
 function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium text-muted-foreground">{label}</span>
+      <span className="mb-2 block text-[14px] font-medium">{label}</span>
       {children}
       {error ? (
-        <span role="alert" className="mt-1.5 block text-xs text-bad">
+        <span role="alert" className="mt-2 block text-[13px] text-bad">
           {error}
         </span>
       ) : (
-        hint && <span className="mt-1.5 block text-xs text-subtle">{hint}</span>
+        hint && <span className="mt-2 block text-[13px] leading-snug text-subtle">{hint}</span>
       )}
     </label>
   )
@@ -307,35 +308,28 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   }
 
   return (
-    <div className="relative grid min-h-dvh place-items-center px-4 py-10">
-      <Background />
-      <main className="w-full max-w-[420px]">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <Link to="/" aria-label="Vocaly AI home">
-            <LogoMark className="size-14 drop-shadow-[0_10px_24px_rgb(79_70_229/0.45)]" />
-          </Link>
-          <h1 className="headline mt-6 text-[30px]">{signup ? 'Create your account' : 'Welcome back'}</h1>
-          <p className="mt-2 text-[15px] text-muted-foreground">
-            {signup
-              ? guestName
-                ? `Your practice history as “${guestName}” moves to your account.`
-                : 'It’s free. Your scores and progress are saved to your account.'
-              : 'Sign in to keep practising.'}
-          </p>
-        </div>
+    <AuthLayout
+      title={signup ? 'Create your account.' : 'Welcome back.'}
+      intro={
+        signup
+          ? guestName
+            ? `Your practice history as “${guestName}” moves to your account.`
+            : 'It’s free. Your scores and progress are saved to your account.'
+          : 'Sign in to keep practising.'
+      }
+    >
+        <StorageNotice className="mb-5" />
 
-        <StorageNotice className="mb-4" />
-
-        <div className="surface p-6">
+        <div>
           {health?.google_sign_in && (
             <>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 size="lg"
                 onClick={continueWithGoogle}
                 disabled={googleBusy}
-                className="h-12 w-full gap-2.5 rounded-xl text-[15px]"
+                className="h-[52px] w-full gap-3 text-[16px] font-semibold"
               >
                 {googleBusy ? <SpinnerGapIcon className="motion-safe:animate-spin" /> : <GoogleMark />}
                 Continue with Google
@@ -345,7 +339,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   Google sign-in opened in a new tab. Carry on there.
                 </p>
               )}
-              <div className="my-5 flex items-center gap-3 text-xs text-subtle" aria-hidden>
+              <div className="my-6 flex items-center gap-4 text-[13px] text-subtle" aria-hidden>
                 <span className="h-px flex-1 bg-border" />
                 or with your email
                 <span className="h-px flex-1 bg-border" />
@@ -358,7 +352,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             onSubmit={onSubmit}
             noValidate
             method="post"
-            className="space-y-4"
+            className="space-y-5"
             aria-label={signup ? 'Create account' : 'Sign in'}
           >
             {signup ? (
@@ -379,7 +373,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                     maxLength={40}
                     autoFocus={!guestName}
                     aria-invalid={touched && !!local.displayName}
-                    className="h-11 rounded-xl text-[15px]"
+                    className="h-[52px] rounded-xl px-4 text-[16px] md:text-[16px]"
                   />
                 </Field>
 
@@ -410,7 +404,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                     spellCheck={false}
                     maxLength={40}
                     aria-invalid={((touched || !!username.trim()) && !!local.username) || !!server.username}
-                    className="h-11 rounded-xl text-[15px]"
+                    className="h-[52px] rounded-xl px-4 text-[16px] md:text-[16px]"
                   />
                 </Field>
 
@@ -425,7 +419,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                     autoCapitalize="none"
                     maxLength={254}
                     aria-invalid={(touched && !!local.email) || !!server.email}
-                    className="h-11 rounded-xl text-[15px]"
+                    className="h-[52px] rounded-xl px-4 text-[16px] md:text-[16px]"
                   />
                 </Field>
                 {code === 'email_taken' && (
@@ -448,7 +442,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   maxLength={254}
                   autoFocus
                   aria-invalid={(touched && !!local.identifier) || !!server.identifier}
-                  className="h-11 rounded-xl text-[15px]"
+                  className="h-[52px] rounded-xl px-4 text-[16px] md:text-[16px]"
                 />
               </Field>
             )}
@@ -485,14 +479,14 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   autoComplete={signup ? 'new-password' : 'current-password'}
                   maxLength={128}
                   aria-invalid={(touched && !!local.password) || !!server.password}
-                  className="h-11 rounded-xl pr-11 text-[15px]"
+                  className="h-[52px] rounded-xl px-4 pr-12 text-[16px] md:text-[16px]"
                 />
                 <button
                   type="button"
                   onClick={() => setReveal((v) => !v)}
                   aria-label={reveal ? 'Hide password' : 'Show password'}
                   aria-pressed={reveal}
-                  className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-xl text-subtle transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+                  className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-subtle transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {reveal ? <EyeSlashIcon size={18} /> : <EyeIcon size={18} />}
                 </button>
@@ -544,7 +538,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
               </p>
             )}
 
-            <Button type="submit" size="lg" disabled={submit.isPending} className="h-12 w-full rounded-xl text-[15px]">
+            <Button type="submit" size="lg" disabled={submit.isPending} className="h-[52px] w-full text-[16px] font-semibold">
               {submit.isPending ? (
                 <>
                   <SpinnerGapIcon className="motion-safe:animate-spin" /> {signup ? 'Creating your account…' : 'Signing in…'}
@@ -558,21 +552,20 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
           </form>
         </div>
 
-        <p className="mt-6 text-center text-[14px] text-muted-foreground">
+        <p className="mt-7 text-[15px] text-muted-foreground">
           {signup ? 'Already have an account?' : 'New to Vocaly AI?'}{' '}
           <Link to={`${signup ? '/login' : '/signup'}${keepNext}`} className="font-semibold text-primary hover:underline">
             {signup ? 'Sign in' : 'Create a free account'}
           </Link>
         </p>
 
-        <LegalLinks className="mt-6 justify-center" />
+        <LegalLinks className="mt-8" />
 
         {!health?.password_reset && (
-          <p className="mx-auto mt-4 max-w-[340px] text-center text-xs leading-relaxed text-subtle">
+          <p className="mt-4 text-[13px] leading-relaxed text-subtle">
             There is no password reset yet, so keep your password somewhere safe.
           </p>
         )}
-      </main>
-    </div>
+    </AuthLayout>
   )
 }
