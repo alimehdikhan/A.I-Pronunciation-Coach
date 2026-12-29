@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { Mesh, NoBlending, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector4, WebGLRenderer } from 'three'
 import { fragmentShader, vertexShader } from './shaders'
+import { ORB_STILL } from './still'
 
 /**
  * Siri-inspired glass orb rendered with Three.js and GLSL.
@@ -21,14 +22,14 @@ import { fragmentShader, vertexShader } from './shaders'
  *   2. the imperative handle: `ref.current.setAudio(level, bands)`
  *   3. the `audioLevel` / `frequencyBands` props
  *
- * States follow Siri's behaviour: `idle` rests as a thin arc of white light
- * that breathes quietly; `listening` and `speaking` open it into ribbons that
- * widen and twist with the audio level and bands (white rings ripple out when
- * it wakes; speaking adds brightness and halation); `thinking` settles the
- * light while a comet circles the rim.
+ * States follow Siri on iOS 27. `idle` rests as one white-hot sliver of light
+ * across the middle, rocking slowly. `listening` and `speaking` open it into
+ * prismatic ribbons that cross and twist with the audio, and the orb swells
+ * slightly with the voice (speaking is brighter). `thinking` shrinks the orb and
+ * gathers the light into a drop, which breaks into a ring of circling dots.
  *
- * Dark glass only adds light (screen blending) with a faint halo; light glass
- * is clear crystal with a silver rim and a soft drop shadow.
+ * The glass is black above and clear below on light and dark pages alike, as
+ * Siri's is; only the shadow, the spill of light and the tint follow the theme.
  *
  * @example
  * <SiriOrb size={240} theme="auto" state={speaking ? 'speaking' : 'listening'} audioLevel={level} />
@@ -180,7 +181,7 @@ const SiriOrbImpl = forwardRef<SiriOrbHandle, SiriOrbProps>(function SiriOrb(
 
     const uniforms = {
       uTime: { value: 0 },
-      uLevel: { value: 0.1 },
+      uLevel: { value: 0 },
       uEnergy: { value: 0 },
       uBands: { value: new Vector4(0, 0, 0, 0) },
       uDark: { value: 0 },
@@ -188,9 +189,7 @@ const SiriOrbImpl = forwardRef<SiriOrbHandle, SiriOrbProps>(function SiriOrb(
       uPx: { value: 0.01 },
       uRadius: { value: SPHERE_RADIUS },
       uThinking: { value: 0 },
-      uListen: { value: 0 },
       uSpin: { value: 0 },
-      uRipple: { value: 1.5 },
       uIntro: { value: 0 },
     }
     const material = new ShaderMaterial({
@@ -246,7 +245,10 @@ const SiriOrbImpl = forwardRef<SiriOrbHandle, SiriOrbProps>(function SiriOrb(
 
     // --- Render loop --------------------------------------------------------
     const rawBands = [0, 0, 0, 0]
-    let level = 0.1
+    let level = 0
+    let kick = 0 // the light flares open for a moment as the orb wakes
+    let swell = reducedMotionQuery.matches ? 1 : 0.72 // it arrives like a drop: small, then full
+    let swellSpeed = 0
     let energy = 0
     let clock = Math.random() * 100
     let last = performance.now()
@@ -273,17 +275,17 @@ const SiriOrbImpl = forwardRef<SiriOrbHandle, SiriOrbProps>(function SiriOrb(
       let energyTarget = 0
       let bandsSource: ArrayLike<number> | undefined
       if (p.state === 'idle') {
-        // Gentle breathing even in silence.
-        target = 0.1 + 0.035 * Math.sin(clock * 0.8) + 0.02 * Math.sin(clock * 1.9 + 1.3)
+        // A slow breath, so it is never quite still.
+        target = 0.03 + 0.03 * Math.sin(clock * 0.8)
       } else if (p.state === 'thinking') {
-        // The waveform settles into a slow, calm breath while the comet circles.
-        target = 0.12 + 0.04 * Math.sin(clock * 1.4)
+        target = 0
       } else {
         const audio = readAudio()
         target = clamp01(audio.level)
         bandsSource = audio.bands
         energyTarget = p.state === 'speaking' ? target : target * 0.35
-        target = Math.max(target, 0.07)
+        // Quiet speech should still open the ribbons; the louder half adds the rest.
+        target = Math.max(Math.pow(target, 0.72), 0.05)
       }
       if (reducedMotion) target = Math.min(target, 0.3)
 
@@ -301,25 +303,33 @@ const SiriOrbImpl = forwardRef<SiriOrbHandle, SiriOrbProps>(function SiriOrb(
         b.w + (rawBands[3] - b.w) * (rawBands[3] > b.w ? attack : release),
       )
 
-      // Wake ripple when the orb starts listening or speaking.
       const active = p.state === 'listening' || p.state === 'speaking'
       const wasActive = previousState === 'listening' || previousState === 'speaking'
-      if (active && !wasActive && !reducedMotion) uniforms.uRipple.value = 0
+      if (active && !wasActive && !reducedMotion) kick = 0.55
       previousState = p.state
-      uniforms.uRipple.value = Math.min(1.5, uniforms.uRipple.value + dt / 1.25)
+      kick *= Math.exp(-dt * 2.6)
 
       const ease = (rate: number) => 1 - Math.exp(-dt * rate)
-      uniforms.uThinking.value += ((p.state === 'thinking' ? 1 : 0) - uniforms.uThinking.value) * ease(4)
-      uniforms.uListen.value += ((active ? 1 : 0) - uniforms.uListen.value) * ease(5)
-      uniforms.uSpin.value += dt * (reducedMotion ? 0.8 : 2.6)
-      uniforms.uIntro.value = reducedMotion ? 1 : Math.min(1, uniforms.uIntro.value + dt / 1.1)
+      uniforms.uThinking.value += ((p.state === 'thinking' ? 1 : 0) - uniforms.uThinking.value) * ease(p.state === 'thinking' ? 4.5 : 7)
+      uniforms.uSpin.value += dt * (reducedMotion ? -1 : -4.2)
+      uniforms.uIntro.value = reducedMotion ? 1 : Math.min(1, uniforms.uIntro.value + dt / 0.9)
 
-      // Delicate, unhurried motion; louder audio flows a little faster.
-      const base = p.state === 'idle' ? 0.45 : p.state === 'thinking' ? 0.5 : 0.6 + level * 0.5
+      // A spring sets the size: it lands with a little give, swells with the voice and draws in to think.
+      const size = p.state === 'thinking' ? 0.84 : active && !reducedMotion ? 1 + 0.05 * level + 0.012 * Math.sin(clock * 2.2) : 1
+      if (reducedMotion) {
+        swell = size
+      } else {
+        swellSpeed += ((size - swell) * 190 - swellSpeed * 17) * dt
+        swell += swellSpeed * dt
+      }
+      uniforms.uRadius.value = SPHERE_RADIUS * Math.min(1.12, swell)
+
+      // Slow in silence; a louder voice moves the ribbons faster.
+      const base = p.state === 'idle' ? 0.7 : p.state === 'thinking' ? 0.8 : 1.1 + level * 1.7
       const tempo = base * (reducedMotion ? 0.25 : 1)
       clock += dt * tempo
       uniforms.uTime.value = clock
-      uniforms.uLevel.value = level
+      uniforms.uLevel.value = Math.min(1, level + kick * (1 - level))
       uniforms.uEnergy.value = energy
       uniforms.uGlow.value = Math.max(0, p.glowIntensity)
       uniforms.uDark.value += (darkTarget.current - uniforms.uDark.value) * (1 - Math.exp(-dt * 5))
@@ -395,33 +405,9 @@ const SiriOrbImpl = forwardRef<SiriOrbHandle, SiriOrbProps>(function SiriOrb(
         ...style,
       }}
     >
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          inset: 0,
-          borderRadius: '50%',
-          pointerEvents: 'none',
-          backdropFilter: 'blur(5px) saturate(1.6)',
-          WebkitBackdropFilter: 'blur(5px) saturate(1.6)',
-        }}
-      />
       {fallback && (
-        // Minimal static stand-in when WebGL is unavailable: clear glass, a
-        // silver rim, and a white arc over a soft grey shadow.
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            borderRadius: '50%',
-            background: [
-              'radial-gradient(ellipse 34% 2.2% at 50% 47%, rgba(255,255,255,.98), rgba(255,255,255,0))',
-              'radial-gradient(ellipse 30% 4% at 50% 51%, rgba(40,55,90,.3), rgba(40,55,90,0))',
-              'radial-gradient(circle at 50% 30%, rgba(235,242,255,.9), rgba(170,188,222,.9) 70%, rgba(120,140,185,.95) 100%)',
-            ].join(', '),
-            boxShadow: 'inset 0 0 0 1px rgba(70,85,120,.45), inset 0 0 0 2px rgba(255,255,255,.6), 0 10px 26px rgba(20,30,60,.2)',
-          }}
-        />
+        // Without WebGL: the same drop, standing still.
+        <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', ...ORB_STILL }} />
       )}
     </div>
   )

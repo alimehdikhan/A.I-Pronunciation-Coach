@@ -2,18 +2,18 @@
 
 A Siri-inspired glass orb rendered with Three.js and custom GLSL shaders, modelled on the new Siri.
 
-Inside a clear glass bubble with a dispersive, rainbow-edged rim, ribbons of white light twist like silk and split into prismatic fringes. It behaves like the iOS 27 orb: it pulses and follows the voice while listening, settles into a "thinking" state with a loading comet, and blooms with halation while speaking.
+A glass ball, black on top and clear below, with a white-hot sliver of light across the middle. It behaves like the iOS 27 orb: a voice opens the sliver into ribbons that split into prismatic fringes, and while it thinks the light gathers into one white drop, then into small dots that circle and melt together.
 
 The component visualises audio only; recording, playback and speech are handled by the host app.
 
 - Optical glass shading: Fresnel rim, curvature, specular and sky reflections, and lensing of the internal light
-- Light mode: clear crystal glass with silver edges and cool reflections, so it never reads as a black disc on white
-- Dark mode: smoked glass with luminous colour
+- Light mode: black glass above, clear glass below that shows the page through it
+- Dark mode: the same ball, with a bright lower edge
 - Theme changes cross-fade on the GPU
 - Transparent canvas (no backdrop), DPR-aware, and a perfect circular silhouette anti-aliased in the shader
 - Pauses off-screen and in background tabs, respects `prefers-reduced-motion`, and releases its WebGL context on unmount
 
-**Files:** `SiriOrb.tsx` (component), `shaders.ts` (GLSL), `LazySiriOrb.tsx` (optional code-split wrapper)
+**Files:** `SiriOrb.tsx` (component), `shaders.ts` (GLSL), `still.ts` (the still picture shown when WebGL is not available), `LazySiriOrb.tsx` (optional code-split wrapper)
 **Dependency:** `three`
 
 ## Props
@@ -22,7 +22,7 @@ The component visualises audio only; recording, playback and speech are handled 
 |---|---|---|---|
 | `size` | `number \| string` | `240` | Sphere diameter: px or any CSS length (`"min(60vw, 320px)"`). The glow extends past it without affecting layout. |
 | `theme` | `'auto' \| 'light' \| 'dark'` | `'auto'` | `auto` follows `.dark` / `.light` classes or `data-theme` on `<html>`, falling back to the OS preference. |
-| `state` | `'idle' \| 'listening' \| 'thinking' \| 'speaking'` | `'idle'` | `idle` breathes on its own. `listening` pulses and follows input; soft rings ripple out as it wakes. `thinking` settles the ribbons while a comet circles the rim. `speaking` follows playback with extra brightness and halation. |
+| `state` | `'idle' \| 'listening' \| 'thinking' \| 'speaking'` | `'idle'` | `idle` breathes on its own. `listening` opens the light with the input. `thinking` gathers it into a drop, then circling dots. `speaking` follows playback with extra brightness. |
 | `audioLevel` | `number` | `0` | Normalised intensity, 0–1. |
 | `frequencyBands` | `ArrayLike<number>` | – | Any number of magnitudes (0–1, or 0–255 from `getByteFrequencyData`), reduced to 4 bands. |
 | `getAudioFrame` | `() => { level, bands? } \| null` | – | Polled every frame, so React doesn't re-render. Takes priority over props. |

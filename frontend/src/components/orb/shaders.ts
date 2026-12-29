@@ -1,23 +1,19 @@
 /**
- * GLSL for the Siri-style glass orb.
+ * GLSL for the Siri orb (the iOS 27 look).
  *
- * A single full-canvas quad is shaded analytically: the fragment shader
- * reconstructs a unit sphere, lenses the light suspended inside it, and
- * composites everything as premultiplied alpha so the canvas stays
- * transparent over any page.
+ * One full-canvas quad, shaded analytically and written as premultiplied alpha,
+ * so the canvas stays transparent over any page.
  *
- * At rest the light is a thin, level white arc, hottest in the middle, whose
- * ends curve down and fade into the rim; colour only splits off at its edges.
- * While listening or speaking it opens into ribbons of silk that widen and
- * twist with the voice. The bubble is clear: a Fresnel rim confined to the
- * outer few percent of the radius, light gathering in its lower half, a soft
- * specular at the top left, and a 1–2 px dispersive split on the rim (warm on
- * the left, blue on the right).
+ * The sphere is black glass above and clear glass below, like a drop hanging
+ * off the Dynamic Island. Light lies along its equator. In silence it is one
+ * white-hot sliver, warm on one side and blue on the other, rocking slowly.
+ * A voice opens it into ribbons that cross and twist. Every ribbon is drawn
+ * once per wavelength with a slightly different phase, as a prism would do it,
+ * so the rainbow appears where the ribbons slope and overlap and the middle
+ * stays white.
  *
- * Dark glass only ever adds light (screen blending), so it is never darker
- * than the page behind it. Light glass is painted with normal "over"
- * blending: a thin silver rim, a faint cool tint, a white streak over a soft
- * grey shadow and a drop shadow instead of a glow.
+ * Thinking gathers the light into a single drop, which breaks into a ring of
+ * circling dots.
  */
 
 export const vertexShader = /* glsl */ `
@@ -35,25 +31,23 @@ precision highp float;
 varying vec2 vUv;
 
 uniform float uTime;
-uniform float uLevel;    // smoothed audio intensity, 0..1
+uniform float uLevel;    // how far the voice opens the ribbons, 0..1
 uniform float uEnergy;   // extra brightness while speaking, 0..1
 uniform vec4 uBands;     // smoothed low / low-mid / high-mid / high bands, 0..1
-uniform float uDark;     // 0 = light glass, 1 = dark glass (animated between)
-uniform float uGlow;     // outer halo strength (dark glass)
+uniform float uDark;     // 0 = light page, 1 = dark page (animated between)
+uniform float uGlow;     // light thrown outside the glass
 uniform float uPx;       // one device pixel in canvas space ([-1, 1] spans the canvas)
 uniform float uRadius;   // sphere radius in canvas space
-uniform float uThinking; // 0..1, the light settles and the loading comet appears
-uniform float uListen;   // 0..1, listening or speaking: ribbons open up with the voice
-uniform float uSpin;     // loading comet angle (radians)
-uniform float uRipple;   // wake ripple progress, 0..1 (inactive when >= 1)
-uniform float uIntro;    // 0..1 entrance: light blooms out from the centre
+uniform float uThinking; // 0..1: ribbons, then a drop, then circling dots
+uniform float uSpin;     // angle of the ring of dots (radians)
+uniform float uIntro;    // 0..1 entrance
 
 const float PI = 3.14159265;
-const vec3 SILK = vec3(1.0, 0.975, 0.95);
-const float ARC_Y = -0.05;  // height of the arc's ends (its middle bows up from here)
+const float HORIZON = -0.03;  // where the light lies, just below the middle
+const int WAVES = 11;         // wavelengths sampled across the spectrum
 
-float gauss(float x, float c, float w) {
-  float d = (x - c) / w;
+float gauss(float x, float w) {
+  float d = x / w;
   return exp(-d * d);
 }
 
@@ -62,209 +56,164 @@ vec4 over(vec4 dst, vec3 c, float a) {
   return vec4(c * a + dst.rgb * (1.0 - a), a + dst.a * (1.0 - a));
 }
 
-// Cross-section of a thin line of light, dy from its centre. Red sits a touch
-// above and blue a touch below with green between them, so the core stays
-// white and colour only appears at the two edges (warm on top, cool below).
-vec3 silkLine(float dy, float w, float split) {
-  float r = gauss(dy, split, w);
-  float b = gauss(dy, -split, w);
-  return vec3(r, 0.5 * (r + b), b);
+// The sheet of light between two curves. It carries a fixed amount of light, so it
+// burns white where the curves pinch together and turns to clear silk where they part.
+// Across its width it turns from bright to clear, at a slightly different place for each
+// wavelength (l), which leaves pale yellow and cyan inside the silk.
+float ribbon(float y, float a, float b, float soft, float l, float phase) {
+  float lo = min(a, b);
+  float hi = max(a, b);
+  float body = smoothstep(lo - soft, lo + soft, y) * (1.0 - smoothstep(hi - soft, hi + soft, y));
+  float pos = clamp((y - lo) / max(hi - lo, 0.001), 0.0, 1.0);
+  float wide = smoothstep(0.05, 0.22, hi - lo);
+  float silk = 0.5 + 0.5 * cos(PI * (1.15 * pos + 0.30 * l) + phase);
+  return body * mix(1.0, 0.16 + 1.5 * silk * silk, wide) / (hi - lo + 0.07);
 }
 
-// Centre line of the light: a level, shallow arc whose ends curve down into
-// the rim, flexing very slowly.
-float arcY(float x, float t) {
-  float u = x / 0.98;
-  float bend = 0.05 + 0.012 * sin(0.31 * t);
-  return ARC_Y + bend * (1.0 - u * u);
-}
+// The light along the equator, as linear RGB.
+vec3 lightField(vec2 q, float t, float pxq) {
+  float y = q.y - HORIZON;
+  float u = q.x / 0.95;
+  float open = 1.0 - smoothstep(0.0, 0.55, uThinking);   // 1 = spread out, 0 = gathered in
+  float reach = mix(0.16, 1.0, open);
+  float s = u / reach;
+  float span = clamp(1.0 - s * s, 0.0, 1.0);
+  float env = span * span;
 
-// The resting light: a thin white arc, hottest in the middle, its ends fading
-// out into the rim. rgb = light; a = the soft shadow it casts on light glass.
-vec4 restingArc(vec2 q, float t, float pxq) {
-  float u = q.x / 0.98;
-  float span = clamp(1.0 - u * u, 0.0, 1.0);
-  float dy = q.y - arcY(q.x, t);
-  float hot = exp(-u * u / 0.1);
-  float reach = span * sqrt(span);
-  float w = max(mix(0.006, 0.015, sqrt(span)) * (0.85 + 0.3 * hot), 0.8 * pxq);
-  vec3 core = silkLine(dy, w, 0.28 * w) * (0.5 * reach + 1.3 * hot);
-  float bloom = gauss(dy, 0.0, 0.04 + 0.03 * hot) * (0.36 * hot + 0.07 * reach);
-  float haze = gauss(dy, 0.0, 0.14) * reach * 0.06;
-  vec3 light = SILK * (core + bloom) + vec3(0.86, 0.9, 1.0) * haze;
-  float shadow = gauss(dy + 0.04 + w, 0.0, 0.035 + 0.02 * hot) * (0.7 * hot + 0.25 * reach);
-  return vec4(light, shadow);
-}
+  float amp = mix(0.05, 0.27, uLevel) * mix(0.9, 1.0, open);
+  float aA = amp * (0.92 + 0.35 * uBands.x);
+  float aB = amp * (0.74 + 0.40 * uBands.y);
+  float aC = amp * (0.62 + 0.45 * uBands.z);
+  float bend = 0.18 + 0.24 * uLevel;                      // how strongly the glass splits colour
+  float tilt = sin(0.55 * t + 0.9 * u);                   // which side is warm, which is blue
+  float fringe = (0.013 + 0.012 * uLevel) * tilt * env;
+  float soft = 0.009 + 0.006 * uLevel + pxq;
 
-// A ribbon of light whose cross-section twists along its length. H is its
-// half-height at the widest; at H = 0 it collapses onto the resting arc.
-//   len   half-length (the ribbon tapers to points at +/- len)
-//   twist rotations along the length; spin and phase animate the twist
-vec4 silkRibbon(vec2 q, float t, float H, float len, float twist, float spin, float phase, float yOff, float pxq) {
-  float x = q.x / len;
-  float taper = clamp(1.0 - x * x, 0.0, 1.0);
-  float env = taper * sqrt(taper);
-  float c = arcY(q.x, t) + yOff + 0.05 * H * sin(2.1 * x + 0.8 * t + phase) * env;
-  float theta = phase + twist * x + spin * t + 0.45 * sin(0.37 * t + phase);
-  float ct = cos(theta);
-  float h = H * env;
-  float lo = c - h * abs(ct);
-  float hi = c + h * abs(ct);
-
-  // Translucent body: a thin emitting sheet looks brighter seen edge-on.
-  float soft = 0.006 + 0.004 * (1.0 - env) + pxq;
-  float inside = smoothstep(lo - soft, lo + soft, q.y) * (1.0 - smoothstep(hi - soft, hi + soft, q.y));
-  float facing = max(abs(ct), 0.14);
-  float body = inside * env * clamp(0.24 / facing, 0.25, 1.6) * 0.95;
-
-  // Bright silk edges; colour only splits off on their outer sides.
-  float w = max(0.006 + 0.009 * env, 0.8 * pxq);
-  vec3 edges = (silkLine(q.y - hi, w, 0.4 * w) + silkLine(q.y - lo, w, 0.4 * w)) * env * 0.7;
-
-  float shadow = gauss(q.y - lo + 0.035, 0.0, 0.03) * env + body * 0.2;
-  return vec4(SILK * (body + edges), shadow);
-}
-
-vec4 lightField(vec2 q, float t, float pxq) {
-  float lv = uLevel;
-  vec4 bd = uBands;
-  // The ribbons open up and twist only while listening or speaking, with the voice.
-  float act = uListen * (1.0 - uThinking) * smoothstep(0.03, 0.6, lv + 0.15 * bd.x);
-
-  vec4 F = restingArc(q, t, pxq) * (0.9 + 0.8 * lv) * (1.0 - 0.4 * act);
-
-  if (act > 0.002) {
-    float H = act * (0.1 + 0.12 * bd.x + 0.06 * bd.y);
-    float spin = 0.45 + 0.6 * act + 0.5 * bd.w;
-    float twist = act * (0.9 + 0.8 * bd.z);
-    float len = 0.76 + 0.08 * lv;
-    F += silkRibbon(q, t, H, len, 2.4 * twist, spin, 0.0, 0.0, pxq) * act;
-    F += silkRibbon(q, t * 1.13, H * 0.78, len * 0.92, -1.9 * twist, spin * 0.9, 2.1, -0.008, pxq) * (0.6 * act);
-    F += silkRibbon(q, t * 0.87, H * 1.15, len * 1.04, 1.3 * twist, spin * 0.7, 4.0, 0.006, pxq) * (0.18 * act);
+  vec3 sum = vec3(0.0);
+  vec3 weight = vec3(0.0);
+  if (abs(y) < amp * 1.6 + 0.12) {
+    for (int i = 0; i < WAVES; i++) {
+      float l = float(i) / float(WAVES - 1) * 2.0 - 1.0;  // -1 red .. 1 violet
+      vec3 w = exp(-pow((vec3(l) - vec3(-0.62, 0.0, 0.62)) / 0.42, vec3(2.0)));
+      float yl = y + fringe * l;
+      float a = aA * env * sin(2.3 * u + 1.25 * t + bend * l);
+      float b = aB * env * sin(3.0 * u - 0.95 * t + 1.9 - bend * 0.8 * l);
+      float c = aC * env * sin(1.7 * u + 0.70 * t + 4.1 + bend * 1.2 * l);
+      float light = ribbon(yl, a, b, soft, l, 0.8 * t) + 0.8 * ribbon(yl, b, c, soft, l, 2.4 - 0.6 * t);
+      sum += w * light;
+      weight += w;
+    }
+    sum /= weight;
   }
 
-  // Halation and a soft volumetric fan grow with the voice.
-  float heartX = 0.05 * sin(0.41 * t + 0.7);
-  float yC = arcY(heartX, t);
-  float hx = (q.x - heartX) / (0.4 + 0.15 * lv);
-  float hy = (q.y - yC) / (0.08 + 0.14 * act);
-  float halation = exp(-(hx * hx + hy * hy)) * (0.05 + 0.3 * lv * act + 0.3 * uEnergy);
-  F.rgb += mix(vec3(0.6, 0.72, 1.0), vec3(1.0, 0.82, 0.65), smoothstep(-0.06, 0.06, q.y - yC)) * halation;
-  float fan = gauss(q.x, heartX, 0.3 + 0.12 * lv) * exp(-abs(q.y - yC) / (0.18 + 0.16 * lv));
-  F.rgb += vec3(0.84, 0.88, 1.0) * fan * (0.25 * act * lv + 0.12 * uEnergy);
-  return F;
+  float heart = s - 0.16 * sin(0.6 * t);                  // the hottest point wanders
+  float hot = exp(-heart * heart / 0.13);
+  vec3 L = sum * env * (0.045 + 0.24 * hot) * (1.0 + 0.45 * uEnergy);
+
+  // A hairline runs on from the light to the rim on both sides.
+  L += vec3(0.80, 0.86, 1.0) * gauss(y, 0.009 + pxq) * clamp(1.0 - u * u, 0.0, 1.0) * 0.13 * open * (1.0 - 0.8 * uLevel);
+
+  // Bloom: the light hazes the black glass above it and the clear glass below.
+  float lift = 0.35 * amp * env * sin(2.3 * u + 1.25 * t);
+  float d = abs(y - lift);
+  vec3 warm = vec3(1.0, 0.86, 0.70);
+  vec3 cool = vec3(0.70, 0.85, 1.0);
+  vec3 tint = mix(cool, warm, 0.5 + 0.5 * tilt * sign(lift - y) * smoothstep(0.0, 0.06, d));
+  float bright = 0.8 + 0.6 * uLevel + 0.8 * uEnergy;
+  L += tint * hot * (exp(-d / 0.045) * 0.55 + exp(-d / 0.16) * 0.26) * bright;
+  L += tint * exp(-s * s / 0.4) * exp(-d / 0.30) * 0.05 * bright;
+  return L;
+}
+
+// Thinking: the drop of light, then the ring of dots it breaks into.
+float dots(vec2 q, float pxq) {
+  float form = smoothstep(0.35, 1.0, uThinking);
+  float drop = 1.0 - smoothstep(0.45, 0.8, uThinking);
+  vec2 c = q - vec2(0.0, HORIZON * (1.0 - form));
+  float near = length(c * vec2(0.72, 1.0));
+  float gather = smoothstep(0.15, 0.5, uThinking) * drop;
+  float light = (1.0 - smoothstep(0.105 - pxq, 0.125 + pxq, near)) * gather * 1.6 + exp(-near / 0.11) * gather * 0.8;
+  if (form > 0.0) {
+    float ring = 0.33 * form;
+    float blob = 0.0;
+    for (int i = 0; i < 6; i++) {
+      float ang = uSpin * 0.35 - float(i) * PI / 3.0;
+      // A swell runs round the ring ahead of the dots, so each one grows and shrinks in turn.
+      float size = mix(0.045, 0.098, 0.5 + 0.5 * cos(ang - uSpin)) * form;
+      float dist = length(c - ring * vec2(cos(ang), sin(ang)));
+      // Neighbours pull together like drops of water (a smooth union of circles).
+      blob += exp(-(dist - size) * 26.0);
+      light += exp(-max(dist - size, 0.0) / 0.05) * 0.10 * form;
+    }
+    float edge = -log(blob) / 26.0;
+    light += (1.0 - smoothstep(-pxq, pxq + 0.008, edge)) * 2.4 * form;
+  }
+  return light;
 }
 
 void main() {
   vec2 p = vUv * 2.0 - 1.0;
   vec2 q = p / uRadius;
   float pxq = uPx / uRadius;  // one device pixel, in sphere radii
-  float r2 = dot(q, q);
-  float r = sqrt(r2);
-  float inside = 1.0 - smoothstep(1.0 - 1.25 * pxq, 1.0 + 1.25 * pxq, r);
-  float z = sqrt(max(1.0 - r2, 0.0));
-  float lv = uLevel;
+  float r = length(q);
+  float inside = 1.0 - smoothstep(1.0 - 1.25 * pxq, 1.0 + 0.25 * pxq, r);
+  float z = sqrt(max(1.0 - r * r, 0.0));
 
-  // Lensing: the glass gently magnifies the light suspended at its centre.
-  vec2 wq = q * mix(1.0, 0.88, z);
-  wq.x *= 1.0 + 0.08 * pow(1.0 - z, 2.4);
+  // The curve of the glass magnifies the light in the middle and draws it out at the edge.
+  vec2 lq = q * mix(1.0, 0.9, z);
+  float wake = smoothstep(0.15, 1.0, uIntro);
+  lq.x /= mix(0.25, 1.0, 1.0 - pow(1.0 - wake, 3.0));
 
-  // Entrance: the light blooms outward from the centre as the orb wakes.
-  float introEase = 1.0 - pow(1.0 - uIntro, 3.0);
-  vec2 lq = vec2(wq.x / mix(0.12, 1.0, introEase), wq.y);
-  vec4 field = lightField(lq, uTime, pxq) * (smoothstep(0.0, 0.7, uIntro) * inside);
+  vec3 light = lightField(lq, uTime, pxq) * (1.0 - smoothstep(0.3, 0.62, uThinking)) * wake;
+  light += vec3(dots(q, pxq)) * vec3(1.0, 0.99, 0.97);
+  light *= inside;
 
-  // Thinking: a comet circles just inside the rim (loading indicator).
-  float ang = atan(q.y, q.x);
-  float fromHead = mod(ang - uSpin + PI, 2.0 * PI) - PI;
-  float tail = smoothstep(-2.6, 0.0, fromHead) * (1.0 - smoothstep(0.0, 0.08, fromHead));
-  float head = exp(-pow(fromHead / 0.16, 2.0));
-  vec3 cometColor = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(-2.4, -0.6, fromHead));
-  cometColor = mix(cometColor, SILK, head * 0.85);
-  float cometBand = exp(-pow((r - 0.85) / (0.022 + 0.012 * head), 2.0));
-  float comet = cometBand * (tail * tail * tail * 0.9 + head * 0.6) * uThinking * inside;
-
-  // Wake: two soft rings expand through the glass.
-  float ripple = 0.0;
-  for (int i = 0; i < 2; i++) {
-    float rp = uRipple - float(i) * 0.16;
-    if (rp > 0.0 && rp < 1.0) {
-      float pos = mix(0.22, 0.98, rp);
-      float width = 0.07 + 0.07 * rp;
-      ripple += exp(-pow((r - pos) / width, 2.0)) * smoothstep(0.0, 0.2, rp) * pow(1.0 - rp, 2.0) * (0.24 - 0.09 * float(i));
-    }
-  }
-  ripple *= inside;
-
-  vec3 Lt = 1.0 - exp(-field.rgb * (1.0 + 0.7 * uEnergy));  // soft saturation: overlaps glow white
-  float pulse = uListen * ((0.5 + 0.5 * sin(uTime * 2.3)) * 0.5 + lv * 0.6);
-
-  // --- Glass, shared by both looks -------------------------------------------
-  float lower = smoothstep(0.05, -0.95, q.y);      // lower half only: the top stays clear
-  float bottom = smoothstep(-0.3, -0.95, q.y);
-  float fresnel = smoothstep(0.93, 0.995, r);      // rises only in the outer ~7% of the radius
-  // Dispersion: a 1-2 px RGB split, strongest at the left and right, fading at top and bottom.
-  float side = smoothstep(0.3, 0.92, abs(q.x));
-  float dir = q.x < 0.0 ? -1.0 : 1.0;
-  float split = 1.5 * pxq * side;
-  float r0 = 1.0 - 1.4 * pxq;
-  float wRim = 1.1 * pxq + 0.002;
-  float rimR = gauss(r, r0 - dir * split, wRim);   // outermost on the left: warm fringe
-  float rimG = gauss(r, r0, wRim);
-  float rimB = gauss(r, r0 + dir * split, wRim);   // outermost on the right: blue fringe
-  float rimMask = 1.0 - smoothstep(1.0 + 0.5 * pxq, 1.0 + 3.0 * pxq, r);
-  // Where the arc's ends meet the glass, the rim catches its light.
-  float rimArc = fresnel * gauss(q.y - ARC_Y, 0.0, 0.17) * side * inside;
-  // Soft specular highlight hugging the curve at the top left.
-  float toKey = mod(ang - 2.25 + PI, 2.0 * PI) - PI;
-  float spec = gauss(r, 0.83, 0.1) * exp(-toKey * toKey / 0.28) * inside;
-
-  // --- Dark glass: only ever adds light (screen blending) ---------------------
-  vec3 E = vec3(0.025 + 0.035 * smoothstep(0.55, 1.0, r) + 0.065 * lower * (0.55 + 0.45 * r)) * inside;
-  E += vec3(0.94, 0.96, 1.0) * gauss(r, 0.955, 0.04) * bottom * 0.4 * inside;  // crescent along the bottom
-  E += vec3(fresnel * fresnel * (0.06 + 0.12 * side + 0.22 * bottom)) * inside;
-  E += vec3(rimR, rimG, rimB) * (0.14 + 0.42 * side + 0.55 * bottom + 0.25 * pulse) * rimMask;
-  E += SILK * rimArc * (0.5 + 0.7 * lv);
-  E += vec3(spec * 0.2);
-  E += Lt + cometColor * comet + vec3(0.9, 0.94, 1.0) * ripple;
-  float halo = exp(-max(r - 1.0, 0.0) * 9.0) * (1.0 - inside);
-  E += vec3(0.84, 0.88, 1.0) * halo * uGlow * (0.04 + 0.12 * lv * uListen + 0.04 * pulse + 0.1 * uEnergy);
-  E = min(E, vec3(1.0));
-  // Alpha = the grey part of the light: white composites as screen, colour adds.
-  vec4 dark = vec4(E, min(E.r, min(E.g, E.b)));
-
-  // --- Light glass: normal "over" blending, never additive --------------------
+  // --- Glass ---------------------------------------------------------------
   vec4 C = vec4(0.0);
-  // Soft drop shadow beneath the sphere: strong enough to lift it off a white page.
-  float sd = length(vec2(q.x, (q.y + 0.1) * 1.08));
-  C = over(C, vec3(0.05, 0.08, 0.16), 0.2 * (1.0 - smoothstep(0.82, 1.35, sd)) * (1.0 - inside));
-  // A tinted glass body so the sphere has form on light backgrounds: cool blue-grey, deeper
-  // toward the rim and the lower half, with a lighter top so the light still sits in clear glass.
-  C = over(C, vec3(0.62, 0.70, 0.86), (0.2 + 0.2 * smoothstep(0.35, 1.0, r)) * inside);
-  C = over(C, vec3(0.30, 0.38, 0.56), (0.2 * lower + 0.22 * gauss(r, 0.8, 0.12) * bottom) * inside);
-  C = over(C, vec3(0.9, 0.94, 1.0), 0.28 * smoothstep(0.1, 0.9, q.y) * (1.0 - smoothstep(0.55, 0.95, r)) * inside);
-  C = over(C, vec3(0.97, 0.98, 1.0), 0.3 * (1.0 - smoothstep(0.0, 0.8, length(q - vec2(0.0, 0.08)))) * inside);
-  C = over(C, vec3(0.38, 0.46, 0.7), 0.16 * smoothstep(0.78, 0.99, r) * inside);
-  // The streak's soft shadow, then the white light with colour only at its edges.
-  C = over(C, vec3(0.2, 0.25, 0.38), min(field.a * 0.55, 0.5));
-  float luma = dot(Lt, vec3(0.299, 0.587, 0.114));
-  C = over(C, vec3(1.0), smoothstep(0.02, 0.5, luma) * 0.94);
-  vec3 chroma = Lt - vec3(luma);
-  C = over(C, clamp(vec3(0.6) + chroma * 2.4, 0.0, 1.0), clamp(length(chroma) * 1.1, 0.0, 0.28));
-  // The thinking comet and the wake rings read as silver.
-  C = over(C, vec3(0.55, 0.6, 0.7), clamp(comet * 0.75 + ripple * 0.6, 0.0, 0.8));
-  // Thin silver rim, 10-20% black. Darkening inverts the fringe colours, so the
-  // split is mirrored: removing blue on the left reads warm, red on the right blue.
-  vec3 fringe = mix(vec3(rimG), vec3(rimB, rimG, rimR), 0.3);
-  vec3 dk = (fringe * 0.34 + vec3(fresnel * fresnel * 0.12)) * rimMask;
-  float ak = max(dk.r, max(dk.g, dk.b));
-  C = vec4(vec3(ak) - dk + C.rgb * (1.0 - ak), ak + C.a * (1.0 - ak));
-  // A 1 px white highlight just inside the rim, and the soft specular at the top left.
-  C = over(C, vec3(1.0), gauss(r, 1.0 - 3.0 * pxq, 0.75 * pxq) * 0.85 * inside);
-  C = over(C, vec3(1.0), spec * 0.85);
 
-  // The glass fades in quickly on entrance; the light follows.
-  vec4 col = mix(C, dark, uDark) * smoothstep(0.0, 0.45, uIntro);
+  // The shadow it casts on a light page.
+  float sd = length(vec2(q.x, (q.y + 0.13) * 1.05));
+  C = over(C, vec3(0.04, 0.05, 0.10), mix(0.17, 0.0, uDark) * pow(1.0 - smoothstep(0.80, 1.34, sd), 1.5) * (1.0 - inside));
+
+  // Black above, clearing below the light. While thinking the whole drop goes dark.
+  float clearing = smoothstep(-0.72, -0.02, q.y);
+  clearing *= clearing * (2.0 - clearing);
+  float clearGlass = mix(0.07, 0.05, uDark) + 0.20 * smoothstep(0.80, 1.0, r) * (1.0 - uDark);
+  float body = mix(clearGlass, 1.0, clearing);
+  body = mix(body, 1.0, 0.86 * uThinking);
+  C = over(C, vec3(0.004, 0.005, 0.008), body * inside);
+
+  // --- Light on and in the glass ---------------------------------------------
+  float side = exp(-pow((q.y - HORIZON) / 0.30, 2.0));   // the rim beside the light
+  float under = smoothstep(-0.25, -1.0, q.y);
+  float over_ = smoothstep(0.2, 1.0, q.y);
+  float r0 = 1.0 - 1.6 * pxq - 0.004;
+  float wRim = 1.15 * pxq + 0.004;
+  float split = (0.55 * pxq + 0.002) * side * (q.x < 0.0 ? -1.0 : 1.0);
+  vec3 rim = vec3(gauss(r - r0 + split, wRim), gauss(r - r0, wRim), gauss(r - r0 - split, wRim));
+  float lit = 0.75 + 0.5 * uLevel + 0.5 * uEnergy;
+  vec3 E = rim * (0.13 + 0.10 * over_ + 0.50 * side * lit + 0.62 * under);
+  // The light bends round the edge of the glass just inside the rim.
+  E += vec3(0.74, 0.83, 1.0) * gauss(r - 0.955, 0.045) * (side * 0.20 * lit + under * 0.16);
+  // Light falling through into the clear half, and gathering at the bottom.
+  E += vec3(0.60, 0.68, 0.90) * smoothstep(0.0, -0.9, q.y) * (0.035 + 0.05 * r * r) * uDark;
+  E += vec3(0.78, 0.84, 1.0) * gauss(length(q - vec2(0.0, -1.02)), 0.36) * (0.10 + 0.14 * uLevel) * mix(0.5, 1.0, uDark);
+  // A breath of sky on the top of the drop, so it is a solid on a black page.
+  E += vec3(0.62, 0.70, 0.88) * smoothstep(0.55, 1.02, r) * smoothstep(0.1, 0.95, q.y) * 0.075;
+  E *= inside * (1.0 - 0.45 * uThinking);
+
+  vec3 L = 1.0 - exp(-(light * 1.75));                   // overlaps burn to white
+  L = 1.0 - (1.0 - L) * (1.0 - min(E, vec3(1.0)));
+
+  // Light spilling onto a dark page.
+  float halo = exp(-max(r - 1.0, 0.0) * 8.0) * (1.0 - inside);
+  float spill = halo * uGlow * uDark * (0.02 + 0.10 * uLevel + 0.10 * uEnergy) * (0.4 + 0.6 * side);
+  L += vec3(0.72, 0.82, 1.0) * spill;
+
+  // Light covers what is behind it, so its colours hold on a white page too.
+  float a = clamp(max(L.r, max(L.g, L.b)), 0.0, 1.0);
+  vec4 col = vec4(L + C.rgb * (1.0 - a), a + C.a * (1.0 - a));
+  col *= smoothstep(0.0, 0.3, uIntro);
   gl_FragColor = vec4(min(col.rgb, vec3(1.0)), clamp(col.a, 0.0, 1.0));
 }
 `
