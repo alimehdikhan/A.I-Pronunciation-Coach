@@ -5,11 +5,11 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
 from backend import speaking
-from backend.api.deps import require_models
+from backend.api.deps import keep_an_hour, require_models
 from backend.api.speech import audio_rate_limiter, transcribe_upload
 from backend.config import settings
 from backend.observability import StageTimer
@@ -40,7 +40,7 @@ def _parse_feedback(data: dict[str, Any]) -> str:
     return text
 
 
-@router.get("/api/speak/prompts")
+@router.get("/api/speak/prompts", dependencies=[Depends(keep_an_hour)])
 def speaking_prompts() -> dict[str, Any]:
     """The prompt bank, grouped by kind, and how long an answer may be."""
     return {"kinds": speaking.KINDS, "prompts": speaking.PROMPTS, "max_seconds": settings.free_speech_seconds}

@@ -54,15 +54,16 @@ function useAccountSync() {
   const { data, isFetching } = useAccount()
   const accountEmail = useSettings((s) => s.accountEmail)
   const displayName = useSettings((s) => s.displayName)
+  const username = useSettings((s) => s.username)
   const signIn = useSettings((s) => s.signIn)
   const signOut = useSettings((s) => s.signOut)
   useEffect(() => {
     // Cached data is only a guess while a refetch is under way (e.g. right after signing in).
     if (!data || isFetching) return
-    if (data.account && (accountEmail !== data.email || displayName !== data.display_name))
+    if (data.account && (accountEmail !== data.email || displayName !== data.display_name || username !== data.username))
       signIn({ username: data.username, displayName: data.display_name, email: data.email })
     else if (!data.account && accountEmail) signOut()
-  }, [data, isFetching, accountEmail, displayName, signIn, signOut])
+  }, [data, isFetching, accountEmail, displayName, username, signIn, signOut])
 }
 
 function useCommandShortcut() {

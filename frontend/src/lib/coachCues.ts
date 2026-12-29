@@ -1,8 +1,8 @@
 /**
  * Moments the corner coach reacts to, sent from anywhere in the app: `cheer` for a great attempt,
- * `nod` for an ordinary one.
+ * `nod` for an ordinary one, `shake` for something that didn't work.
  */
-export type CoachCue = 'cheer' | 'nod'
+export type CoachCue = 'cheer' | 'nod' | 'shake'
 
 const EVENT = 'coach:cue'
 

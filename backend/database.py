@@ -25,10 +25,12 @@ from sqlalchemy import (
     Text,
     create_engine,
     event,
+    func,
     inspect,
     text,
 )
-from sqlalchemy.orm import declarative_base, relationship, sessionmaker
+from sqlalchemy.orm import column_property, declarative_base, deferred, relationship, sessionmaker
+from sqlalchemy.schema import CreateIndex
 
 logger = logging.getLogger("pronunciation_coach.database")
 
@@ -109,6 +111,14 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def naive_now() -> datetime:
+    """Now in UTC without a time zone: how timestamps are stored, for comparing with stored ones.
+
+    PostgreSQL would otherwise convert an aware value to the session's own time zone first.
+    """
+    return utcnow().replace(tzinfo=None)
+
+
 class User(Base):
     __tablename__ = "users"
     # Accounts have an email and password; guest profiles leave both NULL.
@@ -131,6 +141,9 @@ class User(Base):
     password_hash = Column(String(200), nullable=True)
     # The Google account id ("sub") for "Continue with Google"; NULL when it was never used.
     google_sub = Column(String(255), nullable=True)
+    # When someone proved they own the email address: Google vouched for it, or a reset link sent to
+    # it was used. NULL for an address that was only typed in at sign-up.
+    email_verified_at = Column(DateTime, nullable=True)
     # The learner profile (backend.learners): first language from a fixed list, goal
     # ("understood" or "accent") and the language tips are written in.
     first_language = Column(String(30), nullable=True)
@@ -149,7 +162,8 @@ class UserKey(Base):
     """A signed-in device: the SHA-256 of a browser's profile key, bound to an account.
 
     Signing in adds a row, signing out deletes it, so one account can be open on
-    several devices and each device can leave on its own.
+    several devices and each device can leave on its own. A device not used for
+    PRONUNCIATION_COACH_SESSION_DAYS is signed out.
     """
 
     __tablename__ = "user_keys"
@@ -158,8 +172,21 @@ class UserKey(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     key_hash = Column(String(64), nullable=False, unique=True, index=True)
     created_at = Column(DateTime, default=utcnow)
+    # Updated at most once an hour; NULL on rows from before sign-ins expired (they start counting now).
+    last_seen_at = Column(DateTime, nullable=True)
 
     user = relationship("User", back_populates="keys")
+
+
+class LoginThrottle(Base):
+    """Recent wrong passwords for one account (backend.login_guard). The key is a hash: no names or addresses."""
+
+    __tablename__ = "login_throttle"
+
+    key = Column(String(64), primary_key=True)
+    failures = Column(Integer, nullable=False, default=0)
+    last_at = Column(DateTime, nullable=False, index=True)
+    locked_until = Column(DateTime, nullable=True)
 
 
 class PronunciationRecord(Base):
@@ -263,7 +290,7 @@ class BaselineRecording(Base):
     sentence_index = Column(Integer, nullable=False)
     score = Column(Float, nullable=True)
     pronunciation = Column(Float, nullable=True)
-    audio = Column(LargeBinary, nullable=True)
+    audio = deferred(Column(LargeBinary, nullable=True))
     audio_type = Column(String(40), nullable=True)
     # When the learner agreed to store this audio (required to store it at all).
     consent_at = Column(DateTime, nullable=True)
@@ -283,7 +310,7 @@ class Share(Base):
     token_hash = Column(String(64), nullable=False, unique=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     record_id = Column(Integer, ForeignKey("pronunciation_records.id"), nullable=False)
-    audio = Column(LargeBinary, nullable=True)
+    audio = deferred(Column(LargeBinary, nullable=True))
     audio_type = Column(String(40), nullable=True)
     snapshot = Column(Text, nullable=False)  # JSON: transcript and analysis, no name
     consent_at = Column(DateTime, nullable=False)
@@ -384,7 +411,7 @@ class ProgressClip(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     round = Column(Integer, nullable=False)
     prompt_id = Column(String(20), nullable=False)
-    audio = Column(LargeBinary, nullable=True)
+    audio = deferred(Column(LargeBinary, nullable=True))
     audio_type = Column(String(40), nullable=True)
     transcript = Column(Text, nullable=False)
     measures = Column(Text, nullable=False)  # JSON: delivery, sound score, slips
@@ -406,7 +433,7 @@ class ListenerClip(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     record_id = Column(Integer, ForeignKey("pronunciation_records.id"), nullable=True)
     target_text = Column(String(500), nullable=False)
-    audio = Column(LargeBinary, nullable=True)
+    audio = deferred(Column(LargeBinary, nullable=True))
     audio_type = Column(String(40), nullable=True)
     consent_at = Column(DateTime, nullable=False)
     created_at = Column(DateTime, default=utcnow)
@@ -447,14 +474,31 @@ class ContributionWithdrawal(Base):
     done_at = Column(DateTime, nullable=True)
 
 
+# Recordings are megabytes each, so `audio` is only read where it is played (undefer it there). Lists ask
+# `has_audio` instead, which the database answers without sending the recording.
+for _stored in (BaselineRecording, Share, ProgressClip, ListenerClip):
+    _stored.has_audio = column_property(_stored.__table__.c.audio.is_not(None))
+
+# Signing in and choosing a username ignore capitals.
+Index("ix_users_username_lower", func.lower(User.__table__.c.username))
+# Rows that point at an attempt or a link: PostgreSQL doesn't index foreign keys by itself, and without
+# these, deleting one attempt reads the whole table to check that nothing still points at it.
+Index("ix_shares_record", Share.__table__.c.record_id)
+Index("ix_share_comments_share", ShareComment.__table__.c.share_id)
+Index("ix_listener_clips_record", ListenerClip.__table__.c.record_id)
+# Clean-up looks only for recordings that are still stored and past their date.
+for _name, _table in (("ix_shares_stored_until", Share.__table__), ("ix_listener_clips_stored_until", ListenerClip.__table__)):
+    Index(_name, _table.c.expires_at, postgresql_where=_table.c.audio.is_not(None), sqlite_where=_table.c.audio.is_not(None))
+
 # Columns added after the first release. create_all() never alters existing
 # tables, so add any that are missing with a plain ALTER TABLE.
 ADDED_COLUMNS = {
     "pronunciation_records": ["pronunciation", "fluency", "completeness", "clarity", "wpm", "counted", "clip_id"],
     "users": [
         "key_hash", "email", "password_hash", "display_name", "first_language", "goal", "tip_language",
-        "contribute_at", "contributor_id", "google_sub",
+        "contribute_at", "contributor_id", "google_sub", "email_verified_at",
     ],
+    "user_keys": ["last_seen_at"],
     "phoneme_observations": ["tier"],
     "interview_sessions": ["interview_type", "context"],
 }
@@ -482,7 +526,7 @@ def migrate_indexes(bind=None) -> None:
     with bind.begin() as conn:
         for table in Base.metadata.sorted_tables:
             for index in table.indexes:
-                index.create(bind=conn, checkfirst=True)
+                conn.execute(CreateIndex(index, if_not_exists=True))
 
 
 def init_db(bind=None) -> bool:

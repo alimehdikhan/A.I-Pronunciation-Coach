@@ -21,12 +21,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from backend import main
+from backend import main, security
 from backend.api import coach as coach_api
 from backend.api import speech
 from backend.database import Base, get_db
 from backend.pronunciation import PronunciationScorer
 from backend.runtime import runtime
+
+# Real password hashing takes a good part of a second on purpose; the tests sign in hundreds of times.
+security._SCRYPT_N, security._SCRYPT_P = 2**10, 1
 
 PROFILE_KEY = "test-profile-key-0123456789abcdefghijklmnop"
 OTHER_KEY = "other-profile-key-0123456789abcdefghijklmno"

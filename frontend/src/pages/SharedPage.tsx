@@ -9,7 +9,11 @@ import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { api, ApiError } from '@/lib/api'
+import { optimistic } from '@/lib/optimistic'
+import type { SharedAttempt } from '@/lib/types'
 import { STATUS_META, cn, scoreTone, toneText } from '@/lib/utils'
+
+type Comment = { author: string | null; text: string }
 
 /**
  * What a teacher sees through a share link: the attempt read-only (audio, transcript, analysis)
@@ -21,13 +25,24 @@ export default function SharedPage() {
   const { data, error, isLoading } = useQuery({ queryKey: ['shared', token], queryFn: () => api.sharedView(token), retry: false })
   const [author, setAuthor] = useState('')
   const [text, setText] = useState('')
+  const instant = optimistic<SharedAttempt, Comment>(queryClient, ['shared', token], (old, sent) => ({
+    ...old,
+    comments: [...old.comments, { ...sent, created_at: new Date().toISOString() }],
+  }))
   const comment = useMutation({
-    mutationFn: () => api.sharedComment(token, { author: author.trim() || null, text: text.trim() }),
+    mutationFn: (sent: Comment) => api.sharedComment(token, sent),
     meta: { silent: true },
-    onSuccess: () => {
+    // The comment appears as it is sent; if it is refused it comes off again and the text goes back in the box.
+    onMutate: async (sent) => {
+      const context = await instant.onMutate(sent)
       setText('')
-      void queryClient.invalidateQueries({ queryKey: ['shared', token] })
+      return context
     },
+    onError: (error, sent, context) => {
+      instant.onError(error, sent, context)
+      setText((now) => now || sent.text)
+    },
+    onSettled: instant.onSettled,
   })
 
   const gone = error instanceof ApiError && (error.status === 410 || error.status === 404)
@@ -115,7 +130,7 @@ export default function SharedPage() {
                 className="space-y-2"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (text.trim()) comment.mutate()
+                  if (text.trim()) comment.mutate({ author: author.trim() || null, text: text.trim() })
                 }}
               >
                 <Input value={author} onChange={(e) => setAuthor(e.target.value)} maxLength={40} placeholder="Your name (optional)" aria-label="Your name" />

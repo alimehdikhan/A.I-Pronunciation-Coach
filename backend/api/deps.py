@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Response
 from sqlalchemy.orm import Session
 
 from backend.config import settings
@@ -26,8 +26,13 @@ def profile_key(x_profile_key: str | None = Header(None, alias=PROFILE_KEY_HEADE
 
 def require_account(key: str | None = Depends(profile_key), db: Session = Depends(get_db)) -> None:
     """Every learner feature needs a signed-in account: without one the answer is 401 `sign_in_required`."""
-    if settings.require_account and account_for_key(db, key) is None:
+    if settings.require_account and account_for_key(db, key, seen=True) is None:
         raise CodedHTTPException(401, "Sign in or create an account to use Vocaly AI.", "sign_in_required")
+
+
+def keep_an_hour(response: Response) -> None:
+    """For lists that only change with a new version of the app: the learner's own browser may keep them."""
+    response.headers["Cache-Control"] = "private, max-age=3600"
 
 
 def require_models() -> tuple[WhisperASR, PronunciationScorer]:

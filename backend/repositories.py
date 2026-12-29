@@ -12,10 +12,11 @@ from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import case, delete, func, or_, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
-from backend import contributions
+from backend import contributions, progress_cache
+from backend.config import settings
 from backend.database import (
     BaselineRecording,
     Dispute,
@@ -33,6 +34,7 @@ from backend.database import (
     User,
     UserKey,
     as_utc,
+    naive_now,
     utcnow,
 )
 from backend.phoneme_kb import get_phoneme
@@ -52,27 +54,46 @@ def find_user(db: Session, username: str) -> User | None:
     return db.scalar(select(User).where(User.username == username))
 
 
+SEEN_EVERY = timedelta(hours=1)  # how often a device's "last seen" is written
+MAX_DEVICES = 20  # signed in at once; one more signs out the one unused for longest
+
+
+def _live_device() -> Any:
+    """The SQL condition for a sign-in that hasn't expired."""
+    if settings.session_days <= 0:
+        return UserKey.id.is_not(None)
+    cutoff = naive_now() - timedelta(days=settings.session_days)
+    return or_(UserKey.last_seen_at.is_(None), UserKey.last_seen_at > cutoff)
+
+
 def has_device_key(db: Session, user: User, key: str | None) -> bool:
     """True when `key` belongs to a device signed in to this account."""
     if not key:
         return False
     digest = hash_profile_key(key)
-    return db.scalar(select(UserKey.id).where(UserKey.user_id == user.id, UserKey.key_hash == digest)) is not None
+    return db.scalar(select(UserKey.id).where(UserKey.user_id == user.id, UserKey.key_hash == digest, _live_device())) is not None
 
 
-def authorize(db: Session, user: User, key: str | None) -> None:
+def authorize(db: Session, user: User, key: str | None, claim: bool | None = None) -> None:
     """Check that `key` owns this profile, claiming it if nobody has yet.
 
     Unclaimed (legacy) profiles stay readable without a key, so older clients
     keep working; the first browser that presents a key takes ownership.
     Accounts (those with a password) are never readable without a matching
     key, and any signed-in device's key matches.
+
+    When the app needs an account (the default) nobody may claim someone's old
+    guest profile just by asking for it: only signing up with that name does.
     """
+    if claim is None:
+        claim = not settings.require_account
     if user.password_hash is not None:
         if (user.key_hash and profile_key_matches(user.key_hash, key)) or has_device_key(db, user, key):
             return
         raise ProfileLocked()
     if user.key_hash is None:
+        if not claim:
+            raise ProfileLocked()
         if not key:
             return
         claimed = db.execute(
@@ -96,16 +117,29 @@ def find_user_by_email(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email))
 
 
-def account_for_key(db: Session, key: str | None) -> User | None:
-    """The account this device is signed in to, if any."""
+def username_in_use(db: Session, name: str, except_user_id: int | None = None) -> bool:
+    """Whether an account already has this username, in any mix of capitals ("Sam" and "sam" look like one person)."""
+    query = select(User.id).where(func.lower(User.username) == name.lower(), User.password_hash.is_not(None))
+    if except_user_id is not None:
+        query = query.where(User.id != except_user_id)
+    return db.scalar(query.limit(1)) is not None
+
+
+def account_for_key(db: Session, key: str | None, seen: bool = False) -> User | None:
+    """The account this device is signed in to, if any. `seen` also notes that the device is in use (commits)."""
     if not key:
         return None
     digest = hash_profile_key(key)
-    via_device = db.scalar(
-        select(User).join(UserKey, UserKey.user_id == User.id).where(UserKey.key_hash == digest, User.password_hash.is_not(None))
-    )
-    if via_device is not None:
-        return via_device
+    found = db.execute(
+        select(User, UserKey.last_seen_at)
+        .join(UserKey, UserKey.user_id == User.id)
+        .where(UserKey.key_hash == digest, User.password_hash.is_not(None), _live_device())
+    ).first()
+    if found is not None:
+        user, last_seen = found
+        if seen and (last_seen is None or last_seen < naive_now() - SEEN_EVERY):
+            _note_device(db, digest)
+        return user
     # The first account release kept the browser's key in users.key_hash with no
     # device row. Those accounts are still accounts: recognise them and move the
     # key into the device table so they behave like every other account from now on.
@@ -114,6 +148,19 @@ def account_for_key(db: Session, key: str | None) -> User | None:
         add_device(db, legacy, key)
         db.commit()
     return legacy
+
+
+def _note_device(db: Session, digest: str) -> None:
+    try:
+        db.execute(
+            update(UserKey)
+            .where(UserKey.key_hash == digest)
+            .values(last_seen_at=naive_now())
+            .execution_options(synchronize_session=False)
+        )
+        db.commit()
+    except SQLAlchemyError:  # a busy database must not turn into a failed request
+        db.rollback()
 
 
 def _unusable_key_hash() -> str:
@@ -126,8 +173,29 @@ def _unusable_key_hash() -> str:
 def add_device(db: Session, user: User, key: str) -> None:
     """Sign a device in: its key is stored in user_keys and nowhere else."""
     digest = hash_profile_key(key)
-    if db.scalar(select(UserKey.id).where(UserKey.key_hash == digest)) is None:
-        db.add(UserKey(user_id=user.id, key_hash=digest))
+    # Also takes over a row left by an expired sign-in, whoever's it was.
+    refresh = (
+        update(UserKey)
+        .where(UserKey.key_hash == digest)
+        .values(user_id=user.id, last_seen_at=naive_now())
+        .execution_options(synchronize_session=False)
+    )
+    if not db.execute(refresh).rowcount:
+        try:
+            with db.begin_nested():
+                db.add(UserKey(user_id=user.id, key_hash=digest, last_seen_at=naive_now()))
+        except IntegrityError:  # the same browser signed in twice at once
+            db.execute(refresh)
+    db.execute(delete(UserKey).where(UserKey.user_id == user.id, ~_live_device()).execution_options(synchronize_session=False))
+    extra = (
+        select(UserKey.id)
+        .where(UserKey.user_id == user.id, UserKey.key_hash != digest)
+        .order_by(func.coalesce(UserKey.last_seen_at, UserKey.created_at).desc(), UserKey.id.desc())
+        .offset(MAX_DEVICES - 1)
+    )
+    stale = list(db.scalars(extra))
+    if stale:
+        db.execute(delete(UserKey).where(UserKey.id.in_(stale)).execution_options(synchronize_session=False))
     if user.key_hash == digest or user.key_hash is None:
         user.key_hash = _unusable_key_hash()
 
@@ -147,6 +215,27 @@ def drop_other_devices(db: Session, user: User, keep_key: str) -> None:
     add_device(db, user, keep_key)
 
 
+def drop_all_devices(db: Session, user: User) -> None:
+    """Sign every device out."""
+    db.execute(delete(UserKey).where(UserKey.user_id == user.id).execution_options(synchronize_session=False))
+    user.key_hash = _unusable_key_hash()
+
+
+def live_devices(db: Session, user: User) -> int:
+    return int(db.scalar(select(func.count()).select_from(UserKey).where(UserKey.user_id == user.id, _live_device())) or 0)
+
+
+def purge_expired_sign_ins(db: Session) -> None:
+    """Delete expired sign-ins and old reset links (run at startup)."""
+    db.execute(delete(UserKey).where(~_live_device()).execution_options(synchronize_session=False))
+    db.execute(
+        delete(PasswordReset)
+        .where(PasswordReset.expires_at < naive_now() - timedelta(days=1))
+        .execution_options(synchronize_session=False)
+    )
+    db.commit()
+
+
 def delete_account(db: Session, user: User) -> None:
     delete_history(db, user)
     # What this learner heard in other people's recordings goes with the account.
@@ -157,9 +246,22 @@ def delete_account(db: Session, user: User) -> None:
     db.commit()
 
 
+def _renamed_account(db: Session, key: str | None) -> User | None:
+    """The signed-in account, for a name nobody has: the username was changed on another device.
+
+    Without this the work would be filed under the old name, where its owner never finds it.
+    """
+    if not settings.require_account:
+        return None
+    user = account_for_key(db, key)
+    if user is None:
+        raise ProfileLocked()
+    return user
+
+
 def find_or_create_user(db: Session, username: str, key: str | None) -> User:
     """The learner with this name, claimed by this browser if new; raises ProfileLocked if it isn't theirs."""
-    user = find_user(db, username)
+    user = find_user(db, username) or _renamed_account(db, key)
     if user is None:
         user = User(username=username, key_hash=hash_profile_key(key) if key else None)
         db.add(user)
@@ -198,7 +300,7 @@ def save_attempt(
 
     `clip_id` names the recording kept to improve the scorer (backend.contributions), if any.
     """
-    user = find_user(db, username)
+    user = find_user(db, username) or _renamed_account(db, key)
     if user is None:
         user = User(username=username, key_hash=hash_profile_key(key) if key else None)
         db.add(user)
@@ -264,6 +366,7 @@ def save_attempt(
                 )
     db.add(record)
     db.commit()
+    progress_cache.forget(db, user.id)
     return record.id
 
 
@@ -301,6 +404,7 @@ def resolve_checks(db: Session, user: User, record_id: int, word: str, verdicts:
             continue
         changed += 1
     db.commit()
+    progress_cache.forget(db, user.id)
     return changed
 
 
@@ -488,6 +592,7 @@ def save_perception(db: Session, user: User, trials: list[dict[str, Any]]) -> No
             correct=t["word"] == t["chosen"], voice=t.get("voice"),
         ))
     db.commit()
+    progress_cache.forget(db, user.id)
 
 
 PERCEPTION_RECENT = 200  # answers per learner that count; old ones fade out as the ear improves
@@ -495,6 +600,10 @@ PERCEPTION_RECENT = 200  # answers per learner that count; old ones fade out as 
 
 def perception_stats(db: Session, user: User) -> list[dict[str, Any]]:
     """Share of listening trials heard right, per contrast, over the latest answers; weakest first."""
+    return progress_cache.remember(db, user.id, "perception", lambda: _perception_stats(db, user))
+
+
+def _perception_stats(db: Session, user: User) -> list[dict[str, Any]]:
     recent = (
         select(PerceptionTrial.phoneme, PerceptionTrial.other, PerceptionTrial.correct)
         .where(PerceptionTrial.user_id == user.id)
@@ -601,11 +710,16 @@ def delete_history(db: Session, user: User) -> int:
         .execution_options(synchronize_session=False)
     )
     db.commit()
+    progress_cache.forget(db, user.id)
     return int(count or 0)
 
 
 def observations(db: Session, user: User, limit: int = 800) -> list[tuple[str, bool, float | None, str, Any]]:
     """The learner's most recent sound attempts, newest first."""
+    return progress_cache.remember(db, user.id, ("observations", limit), lambda: _observations(db, user, limit))
+
+
+def _observations(db: Session, user: User, limit: int) -> list[tuple[str, bool, float | None, str, Any]]:
     rows = db.execute(
         select(
             PhonemeObservation.phoneme,
@@ -637,6 +751,10 @@ def weakness_rows(db: Session, user: User, limit: int) -> list[tuple[str, int]]:
 
 def _local_days(db: Session, user_id: int, tz_offset: int) -> list[date]:
     """Distinct calendar days (in the user's timezone) with at least one attempt."""
+    return progress_cache.remember(db, user_id, ("days", tz_offset), lambda: _distinct_days(db, user_id, tz_offset))
+
+
+def _distinct_days(db: Session, user_id: int, tz_offset: int) -> list[date]:
     created = PronunciationRecord.created_at
     dialect = db.get_bind().dialect.name
     if dialect == "sqlite":
@@ -687,6 +805,19 @@ def _improvement(db: Session, user: User, total: int) -> dict[str, Any] | None:
     }
 
 
+def attempt_scores(db: Session, user: User, limit: int) -> list[tuple[Any, float]]:
+    """(when, score) of the attempts that count, newest first."""
+    return progress_cache.remember(db, user.id, ("scores", limit), lambda: [
+        (created, float(score))
+        for created, score in db.execute(
+            select(PronunciationRecord.created_at, PronunciationRecord.score)
+            .where(PronunciationRecord.user_id == user.id, COUNTED)
+            .order_by(PronunciationRecord.created_at.desc())
+            .limit(limit)
+        )
+    ])
+
+
 def _daily_activity(db: Session, user: User, tz_offset: int, today: date) -> list[dict[str, Any]]:
     """Attempts per local calendar day for the last twelve weeks, oldest first, empty days included."""
     start = today - timedelta(days=ACTIVITY_DAYS - 1)
@@ -724,6 +855,10 @@ def _sound_mastery(db: Session, user: User) -> tuple[list[dict[str, Any]], list[
 
 def analytics(db: Session, user: User, tz_offset: int) -> dict[str, Any] | None:
     """Aggregated scores, streaks, trend and weaknesses; None when there are no attempts."""
+    return progress_cache.remember(db, user.id, ("analytics", tz_offset), lambda: _analytics(db, user, tz_offset))
+
+
+def _analytics(db: Session, user: User, tz_offset: int) -> dict[str, Any] | None:
     R = PronunciationRecord
     now = utcnow()
     week_ago = (now - timedelta(days=7)).replace(tzinfo=None)

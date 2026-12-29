@@ -5,11 +5,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from backend import gd
 from backend.api.coach import coach_rate_limiter
+from backend.api.deps import keep_an_hour
 from backend.api.speaking import analyse_free_answer
 from backend.api.speech import audio_rate_limiter
 from backend.observability import StageTimer
@@ -32,7 +33,7 @@ class ReportRequest(BaseModel):
     turns: list[dict[str, Any]] = Field(default_factory=list, max_length=gd.MAX_TURNS)
 
 
-@router.get("/api/gd/topics")
+@router.get("/api/gd/topics", dependencies=[Depends(keep_an_hour)])
 def gd_topics() -> dict[str, Any]:
     """The topics, the participants (name, voice, view) and the longest contribution."""
     return {

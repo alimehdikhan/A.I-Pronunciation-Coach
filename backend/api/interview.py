@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from backend import cv, interview, learners, quick_transcribe
 from backend.api.coach import coach_rate_limiter
-from backend.api.deps import profile_key, require_models
+from backend.api.deps import keep_an_hour, profile_key, require_models
 from backend.api.speaking import analyse_free_answer
 from backend.api.speech import audio_rate_limiter
 from backend.audio import decode_audio, normalize_loudness, read_upload, validate_upload
@@ -166,7 +166,7 @@ def _session(db: Session, username: str, key: str | None, session_id: int) -> In
     return row
 
 
-@router.get("/api/interview/options")
+@router.get("/api/interview/options", dependencies=[Depends(keep_an_hour)])
 def interview_options() -> dict[str, Any]:
     """Roles, levels, interview lengths and the longest answer allowed."""
     return interview.options(settings.interview_seconds)

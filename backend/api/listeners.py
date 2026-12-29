@@ -10,7 +10,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from backend import listeners
 from backend.api.deps import profile_key
@@ -61,11 +61,20 @@ def _account(db: Session, username: str, key: str | None):
 
 
 def _active(clip: ListenerClip | None) -> bool:
-    return clip is not None and not clip.hidden and clip.audio is not None and clip.expires_at > _now()
+    return clip is not None and not clip.hidden and clip.has_audio and clip.expires_at > _now()
 
 
-def _results(db: Session, clip: ListenerClip) -> dict[str, Any]:
-    rows = db.scalars(select(ListenerAnswer.words).where(ListenerAnswer.clip_id == clip.id)).all()
+def _answers(db: Session, clips: list[ListenerClip]) -> dict[int, list[str]]:
+    """What was heard in each clip, read for all of them at once."""
+    heard: dict[int, list[str]] = {clip.id: [] for clip in clips}
+    if heard:
+        query = select(ListenerAnswer.clip_id, ListenerAnswer.words).where(ListenerAnswer.clip_id.in_(heard))
+        for clip_id, words in db.execute(query.order_by(ListenerAnswer.id)):
+            heard[clip_id].append(words)
+    return heard
+
+
+def _results(clip: ListenerClip, rows: list[str]) -> dict[str, Any]:
     return {
         "id": clip.id,
         "record_id": clip.record_id,
@@ -110,7 +119,7 @@ async def share_clip(
     )
     db.add(clip)
     db.commit()
-    return _results(db, clip)
+    return _results(clip, [])
 
 
 @router.get("/api/listeners/{username}/clips")
@@ -120,7 +129,8 @@ def my_clips(username: str, key: str | None = Depends(profile_key), db: Session 
     purge_expired(db)
     clips = db.scalars(select(ListenerClip).where(ListenerClip.user_id == user.id).order_by(ListenerClip.created_at.desc())).all()
     helped = db.scalar(select(func.count()).select_from(ListenerAnswer).where(ListenerAnswer.listener_id == user.id)) or 0
-    return {"clips": [_results(db, c) for c in clips], "helped": int(helped)}
+    heard = _answers(db, clips)
+    return {"clips": [_results(c, heard[c.id]) for c in clips], "helped": int(helped)}
 
 
 @router.delete("/api/listeners/{username}/clips/{clip_id}")
@@ -161,7 +171,7 @@ def next_clip(username: str, request: Request, key: str | None = Depends(profile
 def clip_audio(username: str, clip_id: int, key: str | None = Depends(profile_key), db: Session = Depends(get_db)) -> Response:
     """A shared recording: to its owner, or to a signed-in listener while it is being shared."""
     user = _account(db, username, key)
-    clip = db.get(ListenerClip, clip_id)
+    clip = db.get(ListenerClip, clip_id, options=[undefer(ListenerClip.audio)])
     if clip is None or clip.audio is None or (clip.user_id != user.id and not _active(clip)):
         raise HTTPException(status_code=404, detail="That recording isn't available.")
     return Response(content=clip.audio, media_type=clip.audio_type or "audio/wav", headers={"Cache-Control": "private, no-store"})

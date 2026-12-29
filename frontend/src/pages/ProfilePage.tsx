@@ -21,6 +21,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, ApiError } from '@/lib/api'
+import type { AccountProfile } from '@/lib/types'
+import { optimistic } from '@/lib/optimistic'
+import { MIN_PASSWORD } from '@/lib/passwords'
 import { keys, useAccount, useAnalytics } from '@/lib/queries'
 import { initials } from '@/lib/utils'
 import { useSettings } from '@/store/settings'
@@ -130,7 +133,21 @@ function NamesForm({ username, displayName }: { username: string; displayName: s
   const handleValid = NAME_RE.test(handle.trim())
   const changed = shown.trim() !== displayName || handle.trim() !== username
 
+  // A display name shows everywhere at once and is put back if saving fails. A username may turn out to be
+  // taken, and history is looked up under it, so that one waits for the server.
+  const instant = optimistic<AccountProfile>(queryClient, keys.account, (old) =>
+    old.account && handle.trim() === username ? { ...old, display_name: shown.trim() } : old,
+  )
   const save = useMutation({
+    onMutate: async () => {
+      const context = await instant.onMutate()
+      if (handle.trim() === username) signIn({ username, displayName: shown.trim(), email })
+      return context
+    },
+    onError: (error, _vars, context) => {
+      instant.onError(error, undefined, context)
+      signIn({ username, displayName, email })
+    },
     mutationFn: () =>
       api.rename({
         ...(shown.trim() !== displayName ? { display_name: shown.trim() } : {}),
@@ -206,7 +223,7 @@ function PasswordForm({ googleOnly }: { googleOnly: boolean }) {
       toast.success(googleOnly ? 'Password added. You can now sign in with it too.' : 'Password changed. Your other devices were signed out.')
     },
   })
-  const ready = (googleOnly || current.length > 0) && next.length >= 8
+  const ready = (googleOnly || current.length > 0) && next.length >= MIN_PASSWORD
 
   return (
     <form
@@ -231,7 +248,7 @@ function PasswordForm({ googleOnly }: { googleOnly: boolean }) {
         type="password"
         value={next}
         onChange={(e) => setNext(e.target.value)}
-        placeholder="New password (8+ characters)"
+        placeholder={`New password (${MIN_PASSWORD}+ characters)`}
         autoComplete="new-password"
         aria-label="New password"
         className="h-11 rounded-xl text-[15px]"
@@ -363,10 +380,15 @@ export default function ProfilePage() {
   })
   const stopShare = useMutation({
     mutationFn: (id: number) => api.revokeShare(username, id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['shares', username] })
-      toast.success('The link was stopped and its recording deleted.')
-    },
+    ...optimistic<Awaited<ReturnType<typeof api.listShares>>, number>(queryClient, ['shares', username], (old, id) => ({
+      shares: old.shares.map((s) => (s.id === id ? { ...s, active: false } : s)),
+    })),
+    onSuccess: () => toast.success('The link was stopped and its recording deleted.'),
+  })
+  const signOutOthers = useMutation({
+    mutationFn: api.logoutOthers,
+    ...optimistic<AccountProfile>(queryClient, keys.account, (old) => (old.account ? { ...old, devices: 1 } : old)),
+    onSuccess: () => toast.success('Your other devices were signed out.'),
   })
 
   const removeAccount = useMutation({
@@ -432,9 +454,16 @@ export default function ProfilePage() {
             <Card title="Session">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="text-[14px] text-muted-foreground">Signed in as {profile!.email} on {profile!.devices} {profile!.devices === 1 ? 'device' : 'devices'}.</p>
-                <Button variant="secondary" size="lg" className="h-11" disabled={logout.isPending} onClick={() => logout.mutate()}>
-                  <SignOutIcon weight="bold" /> Sign out of this device
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {profile!.devices > 1 && (
+                    <Button variant="secondary" size="lg" className="h-11" onClick={() => signOutOthers.mutate()}>
+                      Sign out other devices
+                    </Button>
+                  )}
+                  <Button variant="secondary" size="lg" className="h-11" disabled={logout.isPending} onClick={() => logout.mutate()}>
+                    <SignOutIcon weight="bold" /> Sign out of this device
+                  </Button>
+                </div>
               </div>
             </Card>
           </>
@@ -451,7 +480,7 @@ export default function ProfilePage() {
                       Attempt #{s.record_id} · until {new Date(s.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ·{' '}
                       {s.comments} {s.comments === 1 ? 'comment' : 'comments'}
                     </span>
-                    <Button variant="secondary" size="sm" onClick={() => stopShare.mutate(s.id)} disabled={stopShare.isPending}>
+                    <Button variant="secondary" size="sm" onClick={() => stopShare.mutate(s.id)}>
                       Stop sharing
                     </Button>
                   </li>

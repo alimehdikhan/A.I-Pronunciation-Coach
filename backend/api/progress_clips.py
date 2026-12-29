@@ -8,7 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from backend import progress_clips
 from backend.api.deps import profile_key
@@ -33,7 +33,7 @@ def _row_view(row: ProgressClip) -> dict[str, Any]:
         "prompt": progress_clips.PROMPTS_BY_ID.get(row.prompt_id, {"id": row.prompt_id, "text": ""}),
         "transcript": row.transcript,
         "measures": json.loads(row.measures),
-        "has_audio": row.audio is not None,
+        "has_audio": row.has_audio,
         "created_at": as_utc(row.created_at).isoformat() if row.created_at else None,
     }
 
@@ -120,7 +120,11 @@ async def day30_record(
 def day30_audio(username: str, round_number: int, key: str | None = Depends(profile_key), db: Session = Depends(get_db)) -> Response:
     """One round's recording, to its owner only."""
     user = _owner(db, username, key)
-    row = db.scalar(select(ProgressClip).where(ProgressClip.user_id == user.id, ProgressClip.round == round_number))
+    row = db.scalar(
+        select(ProgressClip)
+        .options(undefer(ProgressClip.audio))
+        .where(ProgressClip.user_id == user.id, ProgressClip.round == round_number)
+    )
     if row is None or row.audio is None:
         raise HTTPException(status_code=404, detail="That recording isn't stored.")
     return Response(content=row.audio, media_type=row.audio_type or "audio/wav", headers={"Cache-Control": "private, no-store"})

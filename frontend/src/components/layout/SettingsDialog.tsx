@@ -20,6 +20,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
 import { api, ApiError } from '@/lib/api'
+import { optimistic } from '@/lib/optimistic'
+import type { ContributeStatus } from '@/lib/types'
 import { useAccount, useTunedLanguages, useVoiceCatalog } from '@/lib/queries'
 import { NEURAL_VOICE, rankVoice, useSpeaker, usesNeuralVoice, useVoices } from '@/lib/speech'
 import { useSettings, type Accent, type Goal, type Theme, type TipLanguage } from '@/store/settings'
@@ -82,11 +84,11 @@ function ImproveGroup() {
   })
   const toggle = useMutation({
     mutationFn: (on: boolean) => api.setContribute(username, on),
+    ...optimistic<ContributeStatus, boolean>(queryClient, key, (old, on) => ({ ...old, on })),
     onSuccess: (data) => {
       queryClient.setQueryData(key, data)
       toast.success(data.on ? 'Thank you. Clean recordings of practice sentences will help train the scoring.' : 'Stopped. What you gave is kept until you delete it.')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not change that. Try again.'),
   })
   const remove = useMutation({
     mutationFn: () => api.deleteContributions(username),
@@ -110,7 +112,7 @@ function ImproveGroup() {
         <Row label="Give my practice recordings" icon={<WaveformIcon size={18} />}>
           <Switch
             checked={status.on}
-            disabled={!signedIn || toggle.isPending}
+            disabled={!signedIn}
             onCheckedChange={(on) => toggle.mutate(on)}
             aria-label="Give my practice recordings to help improve Vocaly AI"
           />

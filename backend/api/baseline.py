@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, undefer
 
 from backend import baseline
 from backend.api.deps import profile_key, require_models
@@ -57,7 +57,7 @@ def _status(rows: list[BaselineRecording]) -> dict[str, Any]:
             for r in rounds
         ],
         "next": {**upcoming, "due_at": stamp(upcoming["due_at"])},
-        "stored_audio": sum(1 for row in rows if row.audio is not None),
+        "stored_audio": sum(1 for row in rows if row.has_audio),
     }
 
 
@@ -119,7 +119,11 @@ def baseline_audio(
 ) -> Response:
     """A stored recording, to its owner only."""
     user = _owner(db, username, key)
-    row = db.scalar(select(BaselineRecording).where(BaselineRecording.id == recording_id, BaselineRecording.user_id == user.id))
+    row = db.scalar(
+        select(BaselineRecording)
+        .options(undefer(BaselineRecording.audio))
+        .where(BaselineRecording.id == recording_id, BaselineRecording.user_id == user.id)
+    )
     if row is None or row.audio is None:
         raise HTTPException(status_code=404, detail="That recording isn't stored.")
     return Response(content=row.audio, media_type=row.audio_type or "audio/wav", headers={"Cache-Control": "private, no-store"})

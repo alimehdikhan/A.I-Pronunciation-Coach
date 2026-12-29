@@ -7,13 +7,12 @@ from datetime import timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend import journey, teaching
-from backend.api.deps import profile_key
-from backend.database import PronunciationRecord, as_utc, get_db, utcnow
-from backend.repositories import COUNTED, _local_days, _streak, authorize, find_user, observations
+from backend.api.deps import keep_an_hour, profile_key
+from backend.database import as_utc, get_db, utcnow
+from backend.repositories import _local_days, _streak, attempt_scores, authorize, find_user, observations
 from backend.security import clean_username
 
 router = APIRouter()
@@ -21,7 +20,7 @@ router = APIRouter()
 MAX_ATTEMPTS_COUNTED = 5000
 
 
-@router.get("/api/journey/placement")
+@router.get("/api/journey/placement", dependencies=[Depends(keep_an_hour)])
 def placement() -> dict[str, Any]:
     """The short check-up: six sentences that between them cover the sounds learners most often miss."""
     return {"items": journey.PLACEMENT}
@@ -43,15 +42,7 @@ def learning_journey(
     streak = 0
     if user is not None:
         authorize(db, user, key)
-        scores = [
-            (created, float(score))
-            for created, score in db.execute(
-                select(PronunciationRecord.created_at, PronunciationRecord.score)
-                .where(PronunciationRecord.user_id == user.id, COUNTED)
-                .order_by(PronunciationRecord.created_at.desc())
-                .limit(MAX_ATTEMPTS_COUNTED)
-            ).all()
-        ]
+        scores = attempt_scores(db, user, MAX_ATTEMPTS_COUNTED)
         rows = observations(db, user)
         now = utcnow()
         today = (now - timedelta(minutes=tz_offset)).date()

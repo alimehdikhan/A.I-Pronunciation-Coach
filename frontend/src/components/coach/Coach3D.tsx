@@ -40,6 +40,10 @@ export interface Coach3DProps {
   cue?: number
   /** The coach is being pressed: it squishes, and springs back on release. */
   pressed?: boolean
+  /** Where to look, from -1 to 1 each way, instead of at the pointer (at what someone is typing, say). */
+  look?: { x: number; y: number } | null
+  /** Looking away with its eyes shut, or with one eye open. */
+  shy?: 'shut' | 'peek' | null
   /** Called when the mood changes. */
   onMood?: (mood: CoachMood) => void
   /** Called when nobody has come near for a while and the coach hops to get attention. */
@@ -273,14 +277,16 @@ export default function Coach3D({
   hidden = false,
   cue = 0,
   pressed = false,
+  look = null,
+  shy = null,
   onMood,
   onNudge,
   onReady,
   onFail,
 }: Coach3DProps) {
   const host = useRef<HTMLDivElement>(null)
-  const live = useRef({ happy, still, hidden, pressed })
-  live.current = { happy, still, hidden, pressed }
+  const live = useRef({ happy, still, hidden, pressed, look, shy })
+  live.current = { happy, still, hidden, pressed, look, shy }
   const callbacks = useRef({ onReady, onFail, onMood, onNudge })
   callbacks.current = { onReady, onFail, onMood, onNudge }
   // Set up by the scene: wakes the loop, and plays a gesture.
@@ -314,7 +320,7 @@ export default function Coach3D({
     scene.environment = environment
 
     // Frame the head so it fills `size` pixels of the `box`-pixel canvas.
-    const camera = new PerspectiveCamera(FOV, 1, 0.1, 50)
+    const camera = new PerspectiveCamera(FOV, 1, 3, 12)
     const half = MathUtils.degToRad(FOV / 2)
     camera.position.set(0, 0, 1 / Math.sin(Math.atan(Math.tan(half) / PAD)))
 
@@ -428,7 +434,7 @@ export default function Coach3D({
     const swing = new Spring(90, 4.5)
     const bob = new Spring(120, 5)
     const before = { y: 0, z: 0, lift: 0 }
-    const until = { glee: 0, wide: 0, wink: 0, dizzy: 0, cheer: 0 }
+    const until = { glee: 0, wide: 0, wink: 0, dizzy: 0, cheer: 0, shake: 0 }
     const scroll = { dir: 0, until: 0 }
     let hoverEnters: number[] = []
     let wasHappy = false
@@ -484,6 +490,7 @@ export default function Coach3D({
       if (live.current.hidden) return
       const now = performance.now()
       if (cue === 'cheer') moves.cheer(now)
+      else if (cue === 'shake') moves.shake(now)
       else moves.nod(now)
       lastSeen = now
       asleep = false
@@ -533,6 +540,10 @@ export default function Coach3D({
         moves.glee(now, 800)
         nod.kick(3.2 * amp())
       },
+      shake(now: number) {
+        until.glee = 0
+        until.shake = now + 700
+      },
       dizzy(now: number) {
         until.dizzy = now + 2200
         wiggle.kick(5 * amp())
@@ -570,7 +581,7 @@ export default function Coach3D({
       frame = 0
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      const { happy: isHappy, still: isStill, hidden: isHidden } = live.current
+      const { happy: isHappy, still: isStill, hidden: isHidden, look: lookAt, shy: isShy } = live.current
 
       // Out of sight: sleep until shown again, then say hello.
       if (isHidden) {
@@ -592,7 +603,8 @@ export default function Coach3D({
       const near = pointer.at > 0 && Math.hypot(dx, dy) < NOTICE_RADIUS
       if (near && !pointer.near && (asleep || now - lastSeen > 3000)) moves.notice(now)
       pointer.near = near
-      if (near || isHappy) {
+      const busy = !!lookAt || !!isShy
+      if (near || isHappy || busy) {
         lastSeen = now
         asleep = false
         nudged = false
@@ -626,6 +638,15 @@ export default function Coach3D({
       if (dizzy) {
         gaze.tx = 0
         gaze.ty = 0
+      } else if (now < until.shake) {
+        gaze.tx = Math.sin((until.shake - now) / 55) * 0.8 * amp()
+        gaze.ty = 0.1
+      } else if (isShy) {
+        gaze.tx = isShy === 'peek' ? 0.15 : 0.7
+        gaze.ty = isShy === 'peek' ? 0.35 : -0.3
+      } else if (lookAt) {
+        gaze.tx = lookAt.x
+        gaze.ty = lookAt.y
       } else if (near) {
         gaze.tx = MathUtils.clamp(dx / FULL_TURN, -1, 1)
         gaze.ty = MathUtils.clamp(dy / FULL_TURN, -1, 1)
@@ -647,13 +668,13 @@ export default function Coach3D({
         gaze.tx = 0
         gaze.ty = 0
       }
-      const follow = 1 - Math.exp(-dt * (near ? 9 : 5))
+      const follow = 1 - Math.exp(-dt * (now < until.shake ? 22 : near || busy ? 9 : 5))
       gaze.x += (gaze.tx - gaze.x) * follow
       gaze.y += (gaze.ty - gaze.y) * follow
 
       // Now and then, when nobody is near, a little gesture to say it is here.
       if (now > gestureAt) {
-        if (!near && !isHappy && !asleep) {
+        if (!near && !isHappy && !asleep && !busy) {
           const pick = ['wink', 'hop', 'wiggle', 'glance'] as const
           moves[pick[Math.floor(Math.random() * pick.length)]](now)
         }
@@ -687,7 +708,7 @@ export default function Coach3D({
       if (face.dizzy > 0.01) face.spin += dt * 7
       const base = asleep ? 0.16 : 1
       for (const i of [0, 1] as const) {
-        const winking = now < until.wink && i === winkEye
+        const winking = (now < until.wink && i === winkEye) || isShy === 'shut' || (isShy === 'peek' && i === 0)
         face.open[i] = ease(face.open[i], winking ? 0.08 : base, winking ? 30 : 8)
       }
       const shown: Face = { ...face, open: [face.open[0] * lid, face.open[1] * lid] }
@@ -788,7 +809,7 @@ export default function Coach3D({
     }
   }, [size])
 
-  useEffect(() => control.current?.wake(), [happy, still, hidden, pressed])
+  useEffect(() => control.current?.wake(), [happy, still, hidden, pressed, look, shy])
   useEffect(() => {
     if (cue) control.current?.hello()
   }, [cue])

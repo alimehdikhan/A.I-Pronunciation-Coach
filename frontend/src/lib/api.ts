@@ -604,6 +604,9 @@ export const api = {
     request<{ available: boolean; reason: string | null }>(`/api/auth/available?username=${enc(username)}`),
 
   logout: () => request<{ signed_out: boolean }>('/api/auth/logout', { method: 'POST', headers: profileHeaders() }),
+  /** Sign out everywhere but here. */
+  logoutOthers: () =>
+    request<Extract<AccountProfile, { account: true }>>('/api/auth/logout-others', { method: 'POST', headers: profileHeaders() }),
   /** Back from Google: trade the one-time pass for signing this browser in. */
   googleFinish: (ticket: string) =>
     request<AccountProfile>('/api/auth/google/finish', {

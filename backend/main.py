@@ -31,16 +31,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from backend import contributions
+from backend import contributions, login_guard
 from backend.api import public_routers, routers
 from backend.api.deps import require_account
 from backend.api.listeners import purge_on_startup as purge_listener_clips
 from backend.api.sharing import purge_on_startup
 from backend.config import PROJECT_ROOT, settings
-from backend.database import init_db
+from backend.database import SessionLocal, init_db
 from backend.errors import CodedHTTPException
 from backend.observability import RequestContextMiddleware, configure_logging
-from backend.repositories import ProfileLocked
+from backend.repositories import ProfileLocked, purge_expired_sign_ins
 from backend.runtime import load_all, runtime
 from backend.security import AuthError, BodySizeLimitMiddleware, SecurityHeadersMiddleware
 from backend.spa import SPAStaticFiles
@@ -53,6 +53,12 @@ frontend_dir = os.path.abspath(settings.frontend_dir)
 MAX_REQUEST_BYTES = settings.max_upload_bytes + 256 * 1024
 
 
+def _purge_sign_ins() -> None:
+    with SessionLocal() as db:
+        purge_expired_sign_ins(db)
+        login_guard.purge(db)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     runtime.db_ready = await run_in_threadpool(init_db)
@@ -60,8 +66,9 @@ async def lifespan(app: FastAPI):
         try:
             await run_in_threadpool(purge_on_startup)
             await run_in_threadpool(purge_listener_clips)
+            await run_in_threadpool(_purge_sign_ins)
         except Exception:
-            logger.warning("Could not purge expired share links", exc_info=True)
+            logger.warning("Could not purge expired links and sign-ins", exc_info=True)
     # "Help improve Vocaly AI": upload given recordings in batches and carry out deletions.
     stop_uploader = asyncio.Event()
     uploader = asyncio.create_task(contributions.run_uploader(stop_uploader)) if contributions.enabled() else None

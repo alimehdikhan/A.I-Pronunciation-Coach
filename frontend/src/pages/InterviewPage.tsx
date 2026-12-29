@@ -15,8 +15,9 @@ import { PageHeader } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { optimistic } from '@/lib/optimistic'
 import { showError } from '@/lib/errors'
-import type { InterviewDetail, InterviewStart } from '@/lib/types'
+import type { InterviewDetail, InterviewStart, InterviewSummary } from '@/lib/types'
 import { useInterviewPrefs } from '@/store/interview'
 import { useSettings } from '@/store/settings'
 
@@ -104,11 +105,8 @@ export default function InterviewPage({ tab = 'mock' }: { tab?: InterviewTab }) 
 
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteInterview(username, id),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['interviews', username] })
-      setParams({})
-    },
-    onError: showError,
+    // Back to the list at once, without the deleted interview; a failure brings it back and says why.
+    ...optimistic<InterviewSummary[], number>(queryClient, ['interviews', username], (old, id) => old.filter((item) => item.id !== id)),
   })
 
   const start = (session: InterviewStart) => {
@@ -180,7 +178,10 @@ export default function InterviewPage({ tab = 'mock' }: { tab?: InterviewTab }) 
               again.mutate(d)
             }}
             onNew={() => setParams({})}
-            onDelete={() => remove.mutate(report.data!.id)}
+            onDelete={() => {
+              remove.mutate(report.data!.id)
+              setParams({})
+            }}
             deleting={remove.isPending}
           />
         )}

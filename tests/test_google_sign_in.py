@@ -59,6 +59,14 @@ def callback(client, state, code="the-code"):
     return parse_qs(location.query)
 
 
+def sign_in(client, key=PROFILE_KEY):
+    """The whole trip: start, Google, back to the sign-in page, which trades the pass."""
+    back = callback(client, start(client, key=key)["state"][0])
+    done = client.post("/api/auth/google/finish", json={"ticket": back["ticket"][0]}, headers=headers(key))
+    assert done.status_code == 200, done.text
+    return back
+
+
 def me(client, key=PROFILE_KEY):
     return client.get("/api/auth/me", headers=headers(key)).json()
 
@@ -80,7 +88,7 @@ def test_start_sends_the_browser_to_google_with_pkce(client):
 
 def test_a_new_google_user_gets_an_account_and_this_browser_is_signed_in(client, google_says):
     google_says(SAM)
-    back = callback(client, start(client)["state"][0])
+    back = sign_in(client)
     assert back["signed_in"] == ["google"] and back["next"] == ["/interview"] and back["ticket"][0]
     profile = me(client)
     assert profile["account"] is True and profile["email"] == "sam@example.com"
@@ -117,25 +125,45 @@ def test_a_made_up_or_stale_pass_signs_nobody_in(client, google_says):
 
 def test_the_same_google_account_signs_in_again_on_another_device(client, google_says):
     google_says(SAM)
-    callback(client, start(client)["state"][0])
-    callback(client, start(client, key=OTHER_KEY)["state"][0])
+    sign_in(client)
+    sign_in(client, key=OTHER_KEY)
     assert me(client, OTHER_KEY)["username"] == "sam.lee"
     assert me(client)["devices"] == 2
 
 
-def test_a_verified_email_links_the_existing_password_account(client, google_says):
+def test_starting_a_sign_in_never_signs_in_the_browser_that_started_it(client, google_says):
+    """Someone starts a sign-in and sends the Google address to a victim, who follows it."""
+    google_says(SAM)
+    ticket = callback(client, start(client, key=OTHER_KEY)["state"][0])["ticket"][0]
+    assert me(client, OTHER_KEY) == {"account": False}  # the sender gets nothing
+    client.post("/api/auth/google/finish", json={"ticket": ticket}, headers=headers(PROFILE_KEY))
+    assert me(client)["username"] == "sam.lee" and me(client)["devices"] == 1
+    assert me(client, OTHER_KEY) == {"account": False}
+
+
+def test_a_verified_email_takes_over_an_account_nobody_proved_was_theirs(client, google_says):
     client.post(
         "/api/auth/register",
         json={"email": "sam@example.com", "password": PASSWORD, "username": "Sam"},
         headers=headers(OTHER_KEY),
     )
     google_says(SAM)
-    callback(client, start(client)["state"][0])
+    back = sign_in(client)
+    assert back["password_off"] == ["1"]
     profile = me(client)
-    assert profile["username"] == "Sam" and profile["google"] is True and profile["google_only"] is False
-    # The password still works too.
-    login = client.post("/api/auth/login", json={"identifier": "Sam", "password": PASSWORD}, headers=headers(PROFILE_KEY))
-    assert login.status_code == 200
+    assert profile["username"] == "Sam" and profile["google"] is True and profile["google_only"] is True
+    # Whoever typed this address at sign-up may not be its owner: their password and device are out.
+    assert me(client, OTHER_KEY) == {"account": False}
+    login = client.post("/api/auth/login", json={"identifier": "Sam", "password": PASSWORD}, headers=headers(OTHER_KEY))
+    assert login.status_code == 401 and login.json()["code"] == "use_google"
+
+
+def test_a_password_added_after_google_keeps_working(client, google_says):
+    google_says(SAM)
+    sign_in(client)
+    client.post("/api/auth/password", json={"current_password": "", "new_password": PASSWORD}, headers=headers(PROFILE_KEY))
+    assert "password_off" not in sign_in(client, key=OTHER_KEY)
+    assert me(client)["google_only"] is False and me(client)["devices"] == 2
 
 
 def test_an_unverified_email_never_takes_over_an_account(client, google_says):
@@ -208,7 +236,7 @@ def test_next_never_leaves_the_app(client, google_says, unsafe):
 
 def test_a_google_only_account_is_told_to_use_google_and_can_add_a_password(client, google_says):
     google_says(SAM)
-    callback(client, start(client)["state"][0])
+    sign_in(client)
     wrong = client.post("/api/auth/login", json={"identifier": "sam.lee", "password": "anything at all"}, headers=headers(OTHER_KEY))
     assert wrong.status_code == 401 and wrong.json()["code"] == "use_google"
     added = client.post(
@@ -221,14 +249,14 @@ def test_a_google_only_account_is_told_to_use_google_and_can_add_a_password(clie
 
 def test_a_google_only_account_can_be_deleted_without_a_password(client, google_says):
     google_says(SAM)
-    callback(client, start(client)["state"][0])
+    sign_in(client)
     assert client.post("/api/auth/delete", json={"password": ""}, headers=headers(PROFILE_KEY)).json() == {"deleted": True}
     assert me(client) == {"account": False}
 
 
 def test_usernames_from_google_names_do_not_collide(client, google_says):
     google_says(SAM)
-    callback(client, start(client)["state"][0])
+    sign_in(client)
     google_says({**SAM, "sub": "google-sub-2", "email": "other.sam@example.com"})
-    callback(client, start(client, key=OTHER_KEY)["state"][0])
+    sign_in(client, key=OTHER_KEY)
     assert me(client, OTHER_KEY)["username"] == "sam.lee2"

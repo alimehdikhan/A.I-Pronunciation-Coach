@@ -16,6 +16,7 @@ import re
 import secrets
 import threading
 import time
+import unicodedata
 from collections import OrderedDict, deque
 from pathlib import Path
 
@@ -136,8 +137,13 @@ def profile_key_matches(stored_hash: str, key: str | None) -> bool:
 # --- Accounts ------------------------------------------------------------------
 
 EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s.]{2,}$")
-PASSWORD_MIN, PASSWORD_MAX = 8, 128
-_SCRYPT_N, _SCRYPT_R, _SCRYPT_P = 2**14, 8, 1
+PASSWORD_MIN, PASSWORD_MAX = 10, 128  # the minimum applies to new passwords only
+# OWASP's recommendation for scrypt with 32 MB: 2^15, 8, 3. Older hashes (2^14, 8, 1) still verify, and
+# are replaced the next time their owner signs in.
+_SCRYPT_N, _SCRYPT_R, _SCRYPT_P = 2**15, 8, 3
+# Hashing is slow and takes 32 MB on purpose, so only a few run at once: a flood of sign-ins queues here
+# instead of using up the server's memory.
+_hashing = threading.BoundedSemaphore(4)
 
 
 class AuthError(Exception):
@@ -170,6 +176,32 @@ COMMON_PASSWORDS = frozenset(
 )
 
 
+# What people decorate to satisfy a rule: "Password2024!" is still "password".
+_LEET = str.maketrans("013457@$!", "oieastasi")
+_KEY_RUNS = ("abcdefghijklmnopqrstuvwxyz", "01234567890123456789", "qwertyuiopasdfghjklzxcvbnm")
+
+
+def _plain_word(value: str) -> str:
+    """The word left when digits and symbols around it are dropped and look-alike characters undone."""
+    core = re.sub(r"^[\W\d_]+|[\W\d_]+$", "", value.lower())
+    return re.sub(r"[\W\d_]+", "", core.translate(_LEET))
+
+
+_COMMON_WORDS = frozenset(word for word in map(_plain_word, COMMON_PASSWORDS) if len(word) >= 5) | {
+    "letmein", "dragon", "monkey", "master", "shadow", "secret", "login", "hello", "summer", "winter", "spring",
+    "autumn", "cricket", "india", "pakistan", "google", "facebook", "samsung", "computer", "internet", "english",
+}
+
+
+def _too_guessable(value: str) -> bool:
+    lowered = value.lower()
+    if lowered in COMMON_PASSWORDS or _plain_word(lowered) in _COMMON_WORDS:
+        return True
+    if len(set(lowered)) < 4 or re.fullmatch(r"(.{1,5}?)\1+", lowered):
+        return True  # "aaaaaaaaaa", "abc1abc1abc1"
+    return any(lowered in run or lowered in run[::-1] for run in _KEY_RUNS)
+
+
 def check_password_strength(password: str | None, *, email: str | None = None, username: str | None = None) -> str:
     """Accept a usable password and say plainly why when it is not."""
     value = password or ""
@@ -178,7 +210,11 @@ def check_password_strength(password: str | None, *, email: str | None = None, u
     if len(value) > PASSWORD_MAX:
         raise AuthError(400, f"Passwords can be at most {PASSWORD_MAX} characters.", "weak_password")
     lowered = value.lower()
-    if lowered in COMMON_PASSWORDS or len(set(lowered)) == 1:
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        raise AuthError(400, "Your password has a character that can't be used.", "weak_password") from None
+    if _too_guessable(value):
         raise AuthError(400, "That password is far too common. Pick something only you would think of.", "weak_password")
     for label, own in (("email", (email or "").split("@")[0]), ("username", username or "")):
         own = own.strip().lower()
@@ -187,27 +223,49 @@ def check_password_strength(password: str | None, *, email: str | None = None, u
     return value
 
 
+def _scrypt(password: bytes, salt: bytes, n: int, r: int, p: int) -> bytes:
+    with _hashing:
+        return hashlib.scrypt(password, salt=salt, n=n, r=r, p=p, dklen=32, maxmem=256 * n * r)
+
+
+def _normalized(password: str) -> bytes:
+    """The same typed password gives the same bytes on every system (macOS and Windows write "é" differently)."""
+    return unicodedata.normalize("NFKC", password).encode("utf-8")
+
+
 def hash_password(password: str) -> str:
-    """scrypt with a random salt, in a self-describing string."""
+    """scrypt with a random salt, in a self-describing string: scrypt$n$r$p$salt$hash."""
     salt = secrets.token_bytes(16)
-    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=_SCRYPT_N, r=_SCRYPT_R, p=_SCRYPT_P, dklen=32)
-    return f"scrypt${_SCRYPT_N}${salt.hex()}${digest.hex()}"
+    digest = _scrypt(_normalized(password), salt, _SCRYPT_N, _SCRYPT_R, _SCRYPT_P)
+    return f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}${salt.hex()}${digest.hex()}"
+
+
+def needs_rehash(stored: str | None) -> bool:
+    """True for a password hash made with older, cheaper settings."""
+    return bool(stored) and stored.startswith("scrypt$") and not stored.startswith(
+        f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}$"
+    )
 
 
 def verify_password(password: str, stored: str | None) -> bool:
-    """Constant-time check. Runs the same work for an unknown account (stored=None)."""
+    """Constant-time check. Does the same work for an unknown account, or one without a password."""
+    known = stored is not None and stored.startswith("scrypt$")
+    parts = (stored if known else _DUMMY_HASH).split("$")
     try:
-        _, n, salt_hex, digest_hex = (stored or _DUMMY_HASH).split("$")
-        digest = hashlib.scrypt(
-            password.encode("utf-8"), salt=bytes.fromhex(salt_hex), n=int(n), r=_SCRYPT_R, p=_SCRYPT_P, dklen=32
-        )
-        return stored is not None and hmac.compare_digest(digest.hex(), digest_hex)
-    except (ValueError, TypeError):
+        if len(parts) == 4:  # the first format: scrypt$n$salt$hash, with r=8 and p=1
+            n, r, p, salt_hex, digest_hex = int(parts[1]), 8, 1, parts[2], parts[3]
+            given = password.encode("utf-8")
+        else:
+            n, r, p, salt_hex, digest_hex = int(parts[1]), int(parts[2]), int(parts[3]), parts[4], parts[5]
+            given = _normalized(password)
+        digest = _scrypt(given, bytes.fromhex(salt_hex), n, r, p)
+    except (ValueError, TypeError, IndexError):
         return False
+    return hmac.compare_digest(digest.hex(), digest_hex) and known
 
 
 # Verifying against this when no account matches keeps login timing uniform.
-_DUMMY_HASH = f"scrypt${_SCRYPT_N}${'00' * 16}${'00' * 32}"
+_DUMMY_HASH = f"scrypt${_SCRYPT_N}${_SCRYPT_R}${_SCRYPT_P}${'00' * 16}${'00' * 32}"
 
 
 # --- Response headers ------------------------------------------------------------

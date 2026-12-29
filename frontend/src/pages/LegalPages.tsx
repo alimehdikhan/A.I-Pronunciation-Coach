@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { AtAGlance, Contact, DocLayout, DocSection, REPOSITORY, useOperator } from '@/components/site/DocLayout'
 import { cn } from '@/lib/utils'
 
-const UPDATED = '21 October 2026'
+const PRIVACY_UPDATED = '29 December 2026'
+const TERMS_UPDATED = '21 October 2026'
 
 /** A plain, readable table of facts; on a phone each row becomes a card. */
 function DataTable({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
@@ -75,7 +76,7 @@ export function PrivacyPage() {
   return (
     <DocLayout
       title="Privacy Policy"
-      updated={UPDATED}
+      updated={PRIVACY_UPDATED}
       toc={PRIVACY_TOC}
       intro="What Vocaly AI keeps about you, why, who else sees it, and how to delete it. Written to be read, not skimmed past."
     >
@@ -139,6 +140,8 @@ export function PrivacyPage() {
             ],
             ['Teacher comments on an attempt you shared', 'To show you your teacher’s feedback.', 'With the attempt, until you delete it'],
             ['Password reset links', 'To reset your password, where email is set up. Only a hash is kept.', '30 minutes'],
+            ['Signed-in devices', 'A hash of each browser’s key and the hour it was last used, so you stay signed in and can sign other devices out.', 'Until you sign out, or after about two months without use'],
+            ['Wrong password tries', 'To slow down anyone guessing passwords: a count, the time, and a hash made from the account and the IP address.', 'Until the right password is used, or about a day'],
           ]}
         />
       </DocSection>
@@ -234,7 +237,8 @@ export function PrivacyPage() {
 
       <DocSection id="security" title="Security and logs">
         <p>
-          Your IP address is used briefly, in memory, to stop abuse (rate limits) and is not stored by the app. Server logs record which
+          Your IP address is used briefly, in memory, to stop abuse (rate limits) and is not stored by the app as an address. When a password is wrong, a
+          hash made from it and the account is kept for about a day, to count tries. Server logs record which
           address was requested (which can include your username), the time and the result, and are kept by the host for a limited time.
           Passwords and links are stored only as hashes, stored recordings can be played only by the people each feature allows, and the
           connection is encrypted. No system is perfectly secure, so please use a password you don’t use anywhere else.
@@ -290,7 +294,7 @@ export function TermsPage() {
   return (
     <DocLayout
       title="Terms of Use"
-      updated={UPDATED}
+      updated={TERMS_UPDATED}
       toc={TERMS_TOC}
       intro={
         <>

@@ -54,6 +54,7 @@ LLM_SECONDS = Histogram(
     buckets=(0.25, 0.5, 1, 2, 3, 5, 8, 15, 30),
 )
 LLM_RESULTS = Counter("pc_llm_results_total", "What learners were shown, by feature and source", ["kind", "source"])
+CACHE = Counter("pc_progress_cache_total", "Lookups in the learner progress cache", ["result"])
 RATE_LIMITED = Counter("pc_rate_limited_total", "Requests rejected by the rate limiter", ["limiter"])
 
 

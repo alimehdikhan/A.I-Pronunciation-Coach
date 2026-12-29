@@ -61,7 +61,7 @@ function DisputeRow({ word, sound, recordId }: { word: WordResult; sound: Flagge
           <b>{soundName(sound.expected).spelled}</b>
           <span className="text-muted-foreground"> {sound.detected ? 'heard as' : 'was'} {heard}</span>
         </span>
-        {send.isSuccess ? (
+        {send.isPending || send.isSuccess ? (
           <span className="flex items-center gap-1 text-[13px] font-medium text-good" role="status">
             <CheckIcon weight="bold" /> Thanks, noted
           </span>
@@ -71,13 +71,12 @@ function DisputeRow({ word, sound, recordId }: { word: WordResult; sound: Flagge
           </Button>
         )}
       </div>
-      {open && !send.isSuccess && (
+      {open && !send.isPending && !send.isSuccess && (
         <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Why do you think it is wrong?">
           {REASONS.map((r) => (
             <button
               key={r.label}
               type="button"
-              disabled={send.isPending}
               onClick={() => send.mutate(r.value)}
               className={cn(
                 'rounded-full border border-border bg-card px-3 py-1 text-[13px] font-medium transition-colors',

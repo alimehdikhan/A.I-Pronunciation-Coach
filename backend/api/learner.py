@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend import learners
-from backend.api.deps import profile_key
+from backend.api.deps import keep_an_hour, profile_key
 from backend.config import settings
 from backend.database import get_db
 from backend.repositories import authorize, find_or_create_user, find_user, learner_profile
@@ -19,7 +19,7 @@ router = APIRouter()
 profile_rate_limiter = RateLimiter(settings.rate_limit_per_minute, name="profile")
 
 
-@router.get("/api/learner/options")
+@router.get("/api/learner/options", dependencies=[Depends(keep_an_hour)])
 def profile_options() -> dict[str, Any]:
     """The choices the profile offers, and the sounds each first language puts first."""
     return learners.options()

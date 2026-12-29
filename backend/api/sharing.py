@@ -135,12 +135,14 @@ def list_shares(username: str, key: str | None = Depends(profile_key), db: Sessi
     """The learner's share links: which attempt, until when, and how many comments."""
     user = _owner(db, username, key)
     purge_expired(db)
-    shares = db.scalars(select(Share).where(Share.user_id == user.id).order_by(Share.created_at.desc())).all()
-    counts = dict(
-        db.execute(
-            select(ShareComment.share_id, func.count()).where(ShareComment.share_id.in_([s.id for s in shares])).group_by(ShareComment.share_id)
-        ).all()
+    comments = (
+        select(func.count()).select_from(ShareComment).where(ShareComment.share_id == Share.id).correlate(Share).scalar_subquery()
     )
+    shares = db.execute(
+        select(Share.id, Share.record_id, Share.expires_at, Share.revoked, comments.label("comments"))
+        .where(Share.user_id == user.id)
+        .order_by(Share.created_at.desc())
+    ).all()
     return {
         "shares": [
             {
@@ -148,7 +150,7 @@ def list_shares(username: str, key: str | None = Depends(profile_key), db: Sessi
                 "record_id": s.record_id,
                 "expires_at": as_utc(s.expires_at).isoformat(),
                 "active": not s.revoked and s.expires_at > _now(),
-                "comments": int(counts.get(s.id, 0)),
+                "comments": int(s.comments or 0),
             }
             for s in shares
         ]
@@ -185,7 +187,7 @@ def view_share(token: str, db: Session = Depends(get_db)) -> dict[str, Any]:
     return {
         "attempt": json.loads(share.snapshot),
         "expires_at": as_utc(share.expires_at).isoformat(),
-        "has_audio": share.audio is not None,
+        "has_audio": share.has_audio,
         "comments": [{"author": c.author, "text": c.text, "created_at": as_utc(c.created_at).isoformat()} for c in comments],
     }
 

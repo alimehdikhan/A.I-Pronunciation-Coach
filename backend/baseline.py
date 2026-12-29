@@ -39,7 +39,7 @@ def rounds_of(rows: Iterable[Any]) -> list[dict[str, Any]]:
             "finished_at": max(r.created_at for r in sentences.values()) if done else None,
             "average": round(sum(scores) / len(scores), 1) if scores else None,
             "sentences": {
-                i: {"id": r.id, "score": r.score, "has_audio": r.audio is not None, "created_at": r.created_at}
+                i: {"id": r.id, "score": r.score, "has_audio": r.has_audio, "created_at": r.created_at}
                 for i, r in sentences.items()
             },
         })

@@ -133,6 +133,8 @@ class Settings:
     # Every learner feature needs a signed-in account; sign-in, health checks and teachers' share
     # links stay open. 0 lets guests practise without one, as older versions did.
     require_account: bool = field(default_factory=lambda: _flag("PRONUNCIATION_COACH_REQUIRE_ACCOUNT", "1"))
+    # A signed-in device that isn't used for this many days has to sign in again. 0 never signs anyone out.
+    session_days: int = field(default_factory=lambda: max(0, _int("PRONUNCIATION_COACH_SESSION_DAYS", 60)))
     # "Continue with Google" (backend.oauth): an OAuth client from Google Cloud. Without both it is off.
     google_client_id: str = field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_ID", "").strip())
     google_client_secret: str = field(default_factory=lambda: os.getenv("GOOGLE_CLIENT_SECRET", "").strip())

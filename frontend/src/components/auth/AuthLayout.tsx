@@ -1,50 +1,53 @@
-import { useMotionValue, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { HeroDemo } from '@/components/home/HeroDemo'
-import { VoiceField } from '@/components/home/VoiceField'
 import { LogoMark } from '@/components/layout/Logo'
+import { LegalLinks } from '@/components/site/LegalLinks'
+import { AuthCoach, type CoachAct } from './AuthCoach'
 
 /**
- * Every signed-out page (sign in, create account, reset a password): the form on one side, and on the other the
- * coach at work, the same live example as the home page. On a phone the example gives way to a band of the voice field.
+ * Every signed-out page (sign in, create account, reset a password): one form on a blue stage, with the coach
+ * looking over the top of it.
  */
-export function AuthLayout({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
-  const still = !!useReducedMotion()
-  const clear = useMotionValue(0)
-  const level = useMotionValue(0)
+export function AuthLayout({
+  title,
+  intro,
+  coach,
+  note,
+  children,
+}: {
+  title: string
+  intro?: ReactNode
+  coach: CoachAct
+  /** A line under the form. */
+  note?: ReactNode
+  children: ReactNode
+}) {
   return (
-    <div className="min-h-dvh bg-background lg:grid lg:grid-cols-[minmax(0,1.12fr)_minmax(0,1fr)]">
-      <aside className="dark relative m-2.5 h-44 overflow-hidden rounded-3xl bg-black text-white sm:h-56 lg:sticky lg:top-3 lg:m-3 lg:mr-0 lg:h-[calc(100dvh-1.5rem)] lg:rounded-[32px]">
-        <VoiceField clear={clear} level={level} still={still} className="absolute inset-0" />
-        <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]" />
-        <div className="relative flex h-full flex-col p-5 lg:p-10 xl:p-12">
-          <Link
-            to="/"
-            aria-label="Vocaly AI home"
-            className="flex items-center gap-2.5 self-start rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-4 focus-visible:ring-offset-black"
-          >
-            <LogoMark className="size-9" />
-            <span className="text-[17px] font-semibold tracking-[-0.02em]">Vocaly AI</span>
-          </Link>
-          <div className="mt-[clamp(1.5rem,7vh,5rem)] pb-8 max-lg:hidden">
-            <p className="type-subtitle">Say it. See every sound.</p>
-            <p className="type-body mt-3 max-w-[38ch] text-pretty text-white/70 [@media(max-height:52rem)]:hidden">
-              The coach listens to every sound you say and shows you what a listener hears.
-            </p>
-          </div>
-          <div className="mt-auto w-full max-w-[34rem] max-lg:hidden [@media(max-height:46rem)]:hidden">
-            <HeroDemo clear={clear} level={level} still={still} />
-          </div>
-        </div>
-      </aside>
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden bg-[linear-gradient(180deg,#3d9bff_0%,#1273ee_46%,#0a57cf_100%)] dark:bg-[linear-gradient(180deg,#123f94_0%,#0a2357_44%,#050d22_100%)]">
+      <header className="px-5 pt-5 sm:px-8 sm:pt-7">
+        <Link
+          to="/"
+          aria-label="Vocaly AI home"
+          className="inline-flex items-center gap-2.5 rounded-lg text-white outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-4 focus-visible:ring-offset-[#1273ee]"
+        >
+          <span className="grid size-9 place-items-center rounded-[11px] bg-white">
+            <LogoMark className="size-6" />
+          </span>
+          <span className="text-[17px] font-semibold tracking-[-0.02em]">Vocaly AI</span>
+        </Link>
+      </header>
 
-      <div className="flex items-center justify-center px-5 pt-8 pb-12 sm:px-8 lg:py-12">
-        <main className="w-full max-w-[400px]">
-          <h1 className="headline text-[36px] text-balance sm:text-[42px]">{title}</h1>
-          {intro && <p className="mt-3 text-[16px] leading-relaxed text-pretty text-muted-foreground">{intro}</p>}
-          <div className="mt-8">{children}</div>
+      <div className="mx-auto flex w-full max-w-[476px] flex-1 flex-col justify-center px-4 pt-8 pb-8">
+        <AuthCoach {...coach} />
+        <main className="relative z-10 rounded-[28px] bg-card p-6 pt-9 shadow-[0_40px_80px_-32px_rgb(2_16_60/0.6)] sm:p-9 sm:pt-10 dark:bg-[#111318] dark:ring-1 dark:ring-white/10">
+          <h1 className="headline text-[32px] text-balance sm:text-[36px]">{title}</h1>
+          {intro && <p className="mt-2 text-[16px] leading-relaxed text-pretty text-muted-foreground">{intro}</p>}
+          <div className="mt-7">{children}</div>
         </main>
+        <div className="mt-6 flex flex-col items-center gap-2 text-center">
+          <LegalLinks className="justify-center gap-x-5 text-[13px] text-white/85 [&_a:hover]:text-white" />
+          {note && <p className="text-[13px] leading-relaxed text-pretty text-white/75">{note}</p>}
+        </div>
       </div>
     </div>
   )

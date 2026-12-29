@@ -15,7 +15,7 @@ T0 = datetime(2026, 10, 1, 9, 0)
 
 
 def rows(round_number, count, at=T0):
-    return [SimpleNamespace(id=i, round=round_number, sentence_index=i, score=80.0, audio=b"x", created_at=at) for i in range(count)]
+    return [SimpleNamespace(id=i, round=round_number, sentence_index=i, score=80.0, has_audio=True, created_at=at) for i in range(count)]
 
 
 def test_the_schedule_is_baseline_then_14_days_then_every_30():

@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api } from '@/lib/api'
+import { optimistic } from '@/lib/optimistic'
 import { audioEngine } from '@/lib/audioEngine'
 import { showError } from '@/lib/errors'
 import type { ListenerClipResult, ListenerWordResult } from '@/lib/types'
@@ -248,8 +249,10 @@ function MyRecordings({ username }: { username: string }) {
   const [deleting, setDeleting] = useState<number | null>(null)
   const remove = useMutation({
     mutationFn: (id: number) => api.listenerDelete(username, id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['listener-clips', username] }),
-    onError: showError,
+    ...optimistic<Awaited<ReturnType<typeof api.listenerClips>>, number>(queryClient, ['listener-clips', username], (old, id) => ({
+      ...old,
+      clips: old.clips.filter((clip) => clip.id !== id),
+    })),
   })
   return (
     <Panel className="p-6 sm:p-8">

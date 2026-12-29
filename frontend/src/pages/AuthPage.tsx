@@ -12,13 +12,14 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { StorageNotice } from '@/components/auth/StorageNotice'
-import { LegalLinks } from '@/components/site/LegalLinks'
 import { Background } from '@/components/layout/Background'
 import { LogoMark } from '@/components/layout/Logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api, ApiError } from '@/lib/api'
 import type { AccountProfile } from '@/lib/types'
+import { cueCoach } from '@/lib/coachCues'
+import { MIN_PASSWORD } from '@/lib/passwords'
 import { keys, useHealth } from '@/lib/queries'
 import { cn } from '@/lib/utils'
 import { useSettings } from '@/store/settings'
@@ -70,12 +71,12 @@ function suggestUsername(name: string): string {
 function strength(password: string): { score: number; label: string; tone: string } {
   if (!password) return { score: 0, label: '', tone: '' }
   let score = 0
-  if (password.length >= 8) score++
+  if (password.length >= MIN_PASSWORD) score++
   if (password.length >= 12) score++
   const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(password)).length
   if (kinds >= 3 || password.length >= 16) score++
   if (new Set(password.toLowerCase()).size < Math.min(6, password.length / 2)) score = Math.min(score, 1)
-  if (password.length < 8) score = 0
+  if (password.length < MIN_PASSWORD) score = 0
   const labels = ['Too short', 'Weak', 'Okay', 'Good', 'Strong']
   const tones = ['bg-bad', 'bg-bad', 'bg-warn', 'bg-good', 'bg-good']
   const final = Math.min(4, score + (score >= 3 && password.length >= 14 ? 1 : 0))
@@ -137,6 +138,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const [password, setPassword] = useState('')
   const [reveal, setReveal] = useState(false)
   const [capsLock, setCapsLock] = useState(false)
+  const [field, setField] = useState('') // the name of the input being typed in, for the coach to watch
   const [touched, setTouched] = useState(false)
   const [availability, setAvailability] = useState<'idle' | 'checking' | 'free' | 'taken'>('idle')
   const [googleBusy, setGoogleBusy] = useState(false)
@@ -170,7 +172,14 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     ;(ticket ? api.googleFinish(ticket) : api.me())
       .then((profile) => {
         if (cancelled) return
-        if (profile.account) finish(profile, 'google')
+        if (profile.account) {
+          finish(profile, 'google')
+          if (params.get('password_off'))
+            toast.info('Your old password was switched off', {
+              description: 'Nobody had confirmed this email before, so only Google can open the account now. You can add a new password in Profile.',
+              duration: 12_000,
+            })
+        }
         else {
           setGoogleError(GOOGLE_ERRORS.google_lost)
           navigate(`/login${keepNext}`, { replace: true })
@@ -223,7 +232,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
       : null,
     identifier: !signup && !identifier.trim() ? 'Enter your email or username.' : null,
     email: signup && !EMAIL_RE.test(email.trim()) ? 'Enter a valid email address.' : null,
-    password: signup && password.length < 8 ? 'Use at least 8 characters.' : !password ? 'Enter your password.' : null,
+    password: signup && password.length < MIN_PASSWORD ? `Use at least ${MIN_PASSWORD} characters.` : !password ? 'Enter your password.' : null,
   }
   const invalid = Object.values(local).some(Boolean)
 
@@ -240,6 +249,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         : api.login({ identifier: identifier.trim(), password }),
     meta: { silent: true },
     onSuccess: (profile) => finish(profile, signup ? 'signup' : 'login'),
+    onError: () => cueCoach('shake'),
   })
 
   const continueWithGoogle = () => {
@@ -276,7 +286,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const message = submit.error instanceof ApiError ? submit.error.message : submit.error ? 'Something went wrong. Try again.' : null
   const server = {
     identifier: code === 'no_account' || code === 'identifier_required' ? message : null,
-    password: code === 'wrong_password' || code === 'weak_password' ? message : null,
+    password: code === 'wrong_password' || code === 'weak_password' || code === 'too_many_attempts' ? message : null,
     email: code === 'email_taken' || code === 'invalid_email' ? message : null,
     username: code === 'username_taken' || code === 'username_required' ? message : null,
   }
@@ -288,6 +298,26 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     setTouched(true)
     if (!invalid && !submit.isPending) submit.mutate()
   }
+
+  // What the coach does: it reads along, and gives a password some privacy.
+  const typing: Record<string, string> = { name: displayName, handle: username, username: signup ? email : identifier }
+  const firstName = displayName.trim().split(/\s+/)[0]
+  const shy = field !== 'password' ? null : reveal ? 'peek' : 'shut'
+  const reading = field in typing ? Math.min(1, typing[field].length / 26) : null
+  const look = useMemo(() => (reading === null ? null : { x: reading * 0.95 - 0.35, y: 0.4 }), [reading])
+  const say = submit.isPending
+    ? 'One second…'
+    : submit.isError && !shy
+      ? 'That didn’t work.'
+      : shy === 'peek'
+        ? 'Okay, just one eye.'
+        : shy
+          ? 'I’m not looking!'
+          : signup
+            ? firstName && NAME_RE.test(firstName) && firstName.length <= 14 && field !== 'name'
+              ? `Nice to meet you, ${firstName}!`
+              : 'Hi! What’s your name?'
+            : 'Hi! Good to see you.'
 
   const watchCaps = (event: KeyboardEvent<HTMLInputElement>) => setCapsLock(event.getModifierState('CapsLock'))
 
@@ -317,6 +347,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             : 'It’s free. Your scores and progress are saved to your account.'
           : 'Sign in to keep practising.'
       }
+      coach={{ look, shy, say }}
+      note={!health?.password_reset && 'There is no password reset yet, so keep your password somewhere safe.'}
     >
         <StorageNotice className="mb-5" />
 
@@ -350,6 +382,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
           {/* A real form with named, typed fields: that is what lets the browser offer to save and fill the password. */}
           <form
             onSubmit={onSubmit}
+            onFocusCapture={(e) => setField(e.target.dataset.field ?? e.target.getAttribute('name') ?? '')}
+            onBlurCapture={() => setField('')}
             noValidate
             method="post"
             className="space-y-5"
@@ -462,7 +496,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                     <WarningCircleIcon size={13} weight="fill" /> Caps Lock is on
                   </span>
                 ) : signup ? (
-                  'At least 8 characters. A few random words is stronger than a short mix of symbols.'
+                  `At least ${MIN_PASSWORD} characters. A few random words is stronger than a short mix of symbols.`
                 ) : undefined
               }
               error={server.password ?? (touched ? local.password : null)}
@@ -486,6 +520,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   onClick={() => setReveal((v) => !v)}
                   aria-label={reveal ? 'Hide password' : 'Show password'}
                   aria-pressed={reveal}
+                  data-field="password"
                   className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-r-xl text-subtle transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {reveal ? <EyeSlashIcon size={18} /> : <EyeIcon size={18} />}
@@ -552,20 +587,12 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
           </form>
         </div>
 
-        <p className="mt-7 text-[15px] text-muted-foreground">
+        <p className="mt-6 text-center text-[15px] text-muted-foreground">
           {signup ? 'Already have an account?' : 'New to Vocaly AI?'}{' '}
           <Link to={`${signup ? '/login' : '/signup'}${keepNext}`} className="font-semibold text-primary hover:underline">
             {signup ? 'Sign in' : 'Create a free account'}
           </Link>
         </p>
-
-        <LegalLinks className="mt-8" />
-
-        {!health?.password_reset && (
-          <p className="mt-4 text-[13px] leading-relaxed text-subtle">
-            There is no password reset yet, so keep your password somewhere safe.
-          </p>
-        )}
     </AuthLayout>
   )
 }
