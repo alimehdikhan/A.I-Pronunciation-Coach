@@ -51,12 +51,12 @@ const COLUMNS: { title: string; links: { label: string; to: string }[] }[] = [
   },
 ]
 
-/** The footer of every public page. */
-export function SiteFooter() {
+/** The footer of every public page. `wide` lines it up with the home page's grid. */
+export function SiteFooter({ wide = false }: { wide?: boolean }) {
   const { pathname } = useLocation()
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+      <div className={cn('grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.5fr_repeat(4,1fr)]', wide ? 'home-container' : 'mx-auto max-w-6xl px-4')}>
         <div className="max-w-xs">
           <Link to="/" className="flex items-center gap-2.5 text-[15px] font-semibold">
             <LogoMark /> Vocaly AI
@@ -94,7 +94,12 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-[13px] text-subtle">
+        <div
+          className={cn(
+            'flex flex-wrap items-center justify-between gap-3 py-6 text-[13px] text-subtle',
+            wide ? 'home-container' : 'mx-auto max-w-6xl px-4',
+          )}
+        >
           <span>© {new Date().getFullYear()} Vocaly AI. All rights reserved.</span>
           <span className="flex gap-4">
             <Link to="/privacy" className={SITE_LINK}>
