@@ -1,18 +1,7 @@
 import {
   CheckCircleIcon,
-  CrownIcon,
-  FireIcon,
-  LockSimpleIcon,
-  MapTrifoldIcon,
-  MedalIcon,
   MicrophoneIcon,
-  RocketLaunchIcon,
-  SparkleIcon,
-  StarIcon,
-  TargetIcon,
-  TrophyIcon,
-  type Icon,
-} from '@phosphor-icons/react'
+  } from '@phosphor-icons/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -22,6 +11,7 @@ import { PageHeader } from '@/components/layout/AppShell'
 import { SpeakChip } from '@/components/tutor/SpeakButton'
 import { Button } from '@/components/ui/button'
 import { CountUp, ScoreRing } from '@/components/ui/score-ring'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { Skeleton } from '@/components/ui/skeleton'
 import { describeSound } from '@/lib/plain'
 import { useHealth, useJourney } from '@/lib/queries'
@@ -30,19 +20,6 @@ import type { Badge, Journey, PathUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { usePractice } from '@/store/practice'
 import { useSettings } from '@/store/settings'
-
-const BADGE_ICONS: Record<string, Icon> = {
-  microphone: MicrophoneIcon,
-  rocket: RocketLaunchIcon,
-  medal: MedalIcon,
-  trophy: TrophyIcon,
-  star: StarIcon,
-  sparkle: SparkleIcon,
-  fire: FireIcon,
-  crown: CrownIcon,
-  check: CheckCircleIcon,
-  target: TargetIcon,
-}
 
 const STATUS_TEXT: Record<PathUnit['status'], string> = {
   mastered: 'Got it',
@@ -87,7 +64,7 @@ function TodayCard({ journey }: { journey: Journey }) {
           </p>
           {journey.streak_days > 0 && (
             <p className="mt-2 flex items-center gap-1.5 text-[14px] font-medium">
-              <FireIcon size={16} weight="fill" className="text-[#ff9500]" />
+              <Icon3D name="fire" size={20} className="-ml-0.5" />
               {journey.streak_days} {journey.streak_days === 1 ? 'day' : 'days'} in a row
             </p>
           )}
@@ -235,7 +212,6 @@ function ReviewCard({ journey }: { journey: Journey }) {
 }
 
 function BadgeTile({ badge, index }: { badge: Badge; index: number }) {
-  const IconComp = BADGE_ICONS[badge.icon] ?? StarIcon
   const reduce = useReducedMotion()
   return (
     <motion.li
@@ -245,14 +221,7 @@ function BadgeTile({ badge, index }: { badge: Badge; index: number }) {
       className={cn('flex flex-col items-center gap-2 rounded-2xl p-3 text-center', badge.earned ? 'bg-fill' : 'bg-fill/50')}
       title={badge.text}
     >
-      <span
-        className={cn(
-          'grid size-12 place-items-center rounded-full',
-          badge.earned ? 'bg-gradient-to-br from-[#ffd60a] to-[#ff9f0a] text-white' : 'bg-background/60 text-subtle',
-        )}
-      >
-        {badge.earned ? <IconComp size={24} weight="fill" /> : <LockSimpleIcon size={20} weight="fill" />}
-      </span>
+      <Icon3D name={badge.earned ? `badge-${badge.icon}` : 'badge-locked'} size={64} className={badge.earned ? undefined : 'opacity-70'} />
       <div>
         <div className={cn('text-[13px] font-semibold leading-tight', !badge.earned && 'text-muted-foreground')}>{badge.title}</div>
         <div className="mt-0.5 text-[12px] text-subtle tabular-nums">{badge.earned ? 'Earned' : `${badge.have} of ${badge.need}`}</div>
@@ -290,7 +259,7 @@ export default function JourneyPage() {
         <PageHeader eyebrow="Journey" title="Your learning journey" description="A path through the sounds, daily goals and badges." />
         <div className="surface">
           <EmptyState
-            icon={<MapTrifoldIcon weight="fill" />}
+            icon={<Icon3D name="map" size={80} />}
             title="Sign in to start your journey"
             description="Your path, level and goals are saved to your account."
             action={<SignInActions />}

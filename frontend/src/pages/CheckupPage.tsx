@@ -1,7 +1,6 @@
 import {
   ArrowRightIcon,
   CheckCircleIcon,
-  ClipboardTextIcon,
   SpinnerGapIcon,
   } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -9,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { EmptyState, Panel } from '@/components/common'
 import { SignInActions } from '@/components/auth/SignInGate'
 import { PageHeader } from '@/components/layout/AppShell'
@@ -82,7 +82,7 @@ export default function CheckupPage() {
         <PageHeader eyebrow="Check-up" title="Find your starting point" />
         <div className="surface">
           <EmptyState
-            icon={<ClipboardTextIcon weight="fill" />}
+            icon={<Icon3D name="clipboard" size={80} />}
             title="Sign in to take the check-up"
             description="The result is saved to your account so your path starts in the right place."
             action={<SignInActions />}

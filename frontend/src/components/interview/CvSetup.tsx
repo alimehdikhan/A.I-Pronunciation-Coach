@@ -1,6 +1,7 @@
-import { ArrowLeftIcon, ArrowRightIcon, FileArrowUpIcon, FileTextIcon, ShieldCheckIcon, SparkleIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowLeftIcon, ArrowRightIcon, ShieldCheckIcon, SparkleIcon, XIcon } from '@phosphor-icons/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { Panel, Pill, Segmented } from '@/components/common'
 import { ContinueBar, Field, LevelAndLength, StartBar, StepBody, StepHeader, StyleAndOptions } from '@/components/interview/setupParts'
 import { Button } from '@/components/ui/button'
@@ -36,7 +37,7 @@ function DropZone({ file, onFile }: { file: File | null; onFile: (file: File | n
   if (file) {
     return (
       <div className="flex items-center gap-3 rounded-2xl bg-fill px-4 py-3.5">
-        <FileTextIcon size={26} weight="fill" className="shrink-0 text-primary" />
+        <Icon3D name="clipboard" size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px] font-medium">{file.name}</div>
           <div className="text-[13px] text-muted-foreground">{sizeLabel(file.size)}</div>
@@ -67,7 +68,7 @@ function DropZone({ file, onFile }: { file: File | null; onFile: (file: File | n
           over ? 'border-primary bg-primary-soft' : 'border-border hover:bg-fill',
         )}
       >
-        <FileArrowUpIcon size={30} weight="duotone" className="text-primary" />
+        <Icon3D name="clipboard" size={56} />
         <span className="text-[15px] font-medium">Drop your CV here, or choose a file</span>
         <span className="text-[13px] text-muted-foreground">PDF, Word or text, up to 2 MB</span>
       </button>

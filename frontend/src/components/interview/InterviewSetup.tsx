@@ -1,20 +1,12 @@
 import {
-  AirplaneTakeoffIcon,
-  BriefcaseIcon,
   CaretRightIcon,
-  ChatsCircleIcon,
-  FireIcon,
-  GraduationCapIcon,
-  IdentificationCardIcon,
   InfoIcon,
   PencilSimpleIcon,
-  PhoneCallIcon,
-  ToolboxIcon,
-  type Icon,
-} from '@phosphor-icons/react'
+  } from '@phosphor-icons/react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Panel } from '@/components/common'
+import { Icon3D, type Icon3DName } from '@/components/ui/icon-3d'
 import {
   Choice,
   ContinueBar,
@@ -38,16 +30,16 @@ import { cn } from '@/lib/utils'
 import { useInterviewPrefs } from '@/store/interview'
 import { useSettings } from '@/store/settings'
 
-/** Each kind of interview: an app-style icon (a white symbol on its own colour) and one short line. */
-const KIND: Partial<Record<InterviewType, { icon: Icon; tile: string; line: string }>> = {
-  full: { icon: BriefcaseIcon, tile: 'from-[#4fa3ff] to-[#0a6cff]', line: 'The complete interview, start to finish' },
-  hr: { icon: IdentificationCardIcon, tile: 'from-[#5fe08a] to-[#22a95a]', line: 'Background, motivation and salary' },
-  behavioural: { icon: ChatsCircleIcon, tile: 'from-[#ffb340] to-[#ff8a00]', line: 'Real stories, told step by step' },
-  technical: { icon: ToolboxIcon, tile: 'from-[#b18cff] to-[#7a4dff]', line: 'How you do the work in your field' },
-  tough: { icon: FireIcon, tile: 'from-[#ff7a85] to-[#ff2d55]', line: 'Gaps, layoffs and hard questions' },
-  phone: { icon: PhoneCallIcon, tile: 'from-[#4fe0d0] to-[#13a89e]', line: 'A short first call with a recruiter' },
-  university: { icon: GraduationCapIcon, tile: 'from-[#8c8dff] to-[#5856d6]', line: 'Why this programme, and your goals' },
-  visa: { icon: AirplaneTakeoffIcon, tile: 'from-[#5ac8fa] to-[#1e8ee0]', line: 'Study plans, funding and what comes next' },
+/** Each kind of interview: a 3D icon and one short line. */
+const KIND: Partial<Record<InterviewType, { icon: Icon3DName; line: string }>> = {
+  full: { icon: 'briefcase-blue', line: 'The complete interview, start to finish' },
+  hr: { icon: 'idcard', line: 'Background, motivation and salary' },
+  behavioural: { icon: 'chats', line: 'Real stories, told step by step' },
+  technical: { icon: 'toolbox', line: 'How you do the work in your field' },
+  tough: { icon: 'fire', line: 'Gaps, layoffs and hard questions' },
+  phone: { icon: 'phone', line: 'A short first call with a recruiter' },
+  university: { icon: 'cap', line: 'Why this programme, and your goals' },
+  visa: { icon: 'plane', line: 'Study plans, funding and what comes next' },
 }
 const STUDY: InterviewType[] = ['university', 'visa']
 
@@ -172,7 +164,6 @@ export function InterviewSetup({ onStart }: { onStart: (session: InterviewStart)
                   <div className={cn('grid gap-3', study ? 'sm:grid-cols-2 lg:grid-cols-1' : 'sm:grid-cols-2 lg:grid-cols-3')}>
                     {group.items.map((t) => {
                       const kind = KIND[t.id]
-                      const IconComp = kind?.icon ?? BriefcaseIcon
                       const last = t.id === type.id
                       return (
                         <button
@@ -180,22 +171,17 @@ export function InterviewSetup({ onStart }: { onStart: (session: InterviewStart)
                           type="button"
                           onClick={() => pick(t)}
                           className={cn(
-                            'group relative flex items-center gap-4 rounded-2xl bg-fill p-4 text-left outline-none sm:min-h-[160px] sm:flex-col sm:items-start sm:gap-5',
+                            'group relative flex items-center gap-4 rounded-2xl bg-fill p-4 text-left outline-none sm:min-h-[176px] sm:flex-col sm:items-start sm:gap-5',
                             'transition-[background-color,transform] duration-150 ease-out hover:bg-fill-strong active:scale-[0.98]',
                             'focus-visible:ring-2 focus-visible:ring-primary',
                             last && 'picked',
                           )}
                         >
-                          <span
-                            aria-hidden
-                            className={cn(
-                              'grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-b text-white',
-                              'shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_4px_10px_-4px_rgb(0_0_0/0.35)]',
-                              kind?.tile ?? 'from-[#4fa3ff] to-[#0a6cff]',
-                            )}
-                          >
-                            <IconComp size={22} weight="fill" />
-                          </span>
+                          <Icon3D
+                            name={kind?.icon ?? 'briefcase-blue'}
+                            size={60}
+                            className="transition-transform duration-200 ease-out group-hover:-translate-y-0.5 group-hover:scale-105 motion-reduce:transform-none"
+                          />
                           <span className="min-w-0 flex-1 sm:flex-none">
                             <span className="block text-[16px] leading-tight font-semibold tracking-[-0.012em]">{t.label}</span>
                             <span className="mt-1 block text-[14px] leading-snug text-pretty text-muted-foreground">{kind?.line ?? t.description}</span>

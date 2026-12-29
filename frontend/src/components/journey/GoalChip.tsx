@@ -1,7 +1,8 @@
-import { CheckIcon, FireIcon } from '@phosphor-icons/react'
+import { CheckIcon, } from '@phosphor-icons/react'
 import { motion } from 'motion/react'
 import { useId } from 'react'
 import { Link } from 'react-router'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { Tip } from '@/components/common'
 import { useJourney } from '@/lib/queries'
 import { useSettings } from '@/store/settings'
@@ -68,7 +69,7 @@ export function GoalChip() {
         <span className="font-medium text-muted-foreground">today</span>
         {data.streak_days > 0 && (
           <span className="inline-flex items-center gap-0.5 text-[#ff453a] tabular-nums">
-            <FireIcon size={15} weight="fill" /> {data.streak_days}
+            <Icon3D name="fire" size={18} /> {data.streak_days}
           </span>
         )}
       </Link>

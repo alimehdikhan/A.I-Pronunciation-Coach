@@ -1,6 +1,7 @@
-import { LockKeyIcon, SignInIcon, UserCirclePlusIcon } from '@phosphor-icons/react'
+import { SignInIcon, UserCirclePlusIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 
@@ -45,9 +46,7 @@ export function LockedResults({ children }: { children?: ReactNode }) {
 
       {/* The content sets the card's height, so nothing can be clipped. */}
       <div className="relative z-10 mx-auto max-w-md px-6 py-10 text-center sm:py-12">
-        <div className="mx-auto mb-4 grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
-          <LockKeyIcon size={28} weight="fill" />
-        </div>
+        <Icon3D name="lock" size={76} className="mx-auto mb-4" />
         <h3 className="headline text-[24px]">Your score is ready</h3>
         <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
           Sign in or create a free account to see your score, the word-by-word breakdown and your coach’s tips. Your recording

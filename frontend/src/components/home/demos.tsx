@@ -1,6 +1,7 @@
-import { CheckIcon, EarIcon, SpeakerHighIcon } from '@phosphor-icons/react'
+import { CheckIcon, SpeakerHighIcon } from '@phosphor-icons/react'
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
 import { useRef, useState } from 'react'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { cn } from '@/lib/utils'
 import { EASE_OUT } from './motion'
 
@@ -86,7 +87,7 @@ export function TranscriptDemo() {
           </AnimatePresence>
         </div>
         <p className="flex items-start gap-3">
-          <EarIcon size={24} weight="fill" className="mt-0.5 shrink-0 text-muted-foreground" />
+          <Icon3D name="ear" size={34} />
           <span>
             <span className="text-muted-foreground">Would a listener understand you?</span>
             <br />

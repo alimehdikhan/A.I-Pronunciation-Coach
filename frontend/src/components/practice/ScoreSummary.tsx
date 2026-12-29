@@ -1,4 +1,5 @@
-import { ArrowDownRightIcon, ArrowUpRightIcon, CheckCircleIcon, EarIcon, GaugeIcon, type Icon, MinusIcon, SparkleIcon, WaveformIcon } from '@phosphor-icons/react'
+import { ArrowDownRightIcon, ArrowUpRightIcon, CheckCircleIcon, GaugeIcon, type Icon, MinusIcon, SparkleIcon, WaveformIcon } from '@phosphor-icons/react'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { Pill, Tip } from '@/components/common'
 import { ActivityRings, CountUp } from '@/components/ui/score-ring'
 import type { EvaluationResult, MetricKey } from '@/lib/types'
@@ -43,7 +44,7 @@ function Understood({ value }: { value: NonNullable<EvaluationResult['intelligib
       side="bottom"
     >
       <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-fill px-4 py-3">
-        <EarIcon size={22} weight="fill" className="shrink-0 text-primary" />
+        <Icon3D name="ear" size={30} />
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold text-muted-foreground">Would a listener understand you?</div>
           <div className="text-[15px]">

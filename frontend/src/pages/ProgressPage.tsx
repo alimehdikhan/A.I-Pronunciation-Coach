@@ -2,16 +2,15 @@ import {
   ArrowRightIcon,
   ChartLineUpIcon,
   GaugeIcon,
-  LockKeyIcon,
   SparkleIcon,
   TrashIcon,
-  UserCirclePlusIcon,
   WaveformIcon,
   } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { toast } from 'sonner'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { EmptyState, Panel, Segmented, SectionLabel } from '@/components/common'
 import { SignInActions } from '@/components/auth/SignInGate'
 import { PageHeader } from '@/components/layout/AppShell'
@@ -99,7 +98,7 @@ export default function ProgressPage() {
         <PageHeader eyebrow="Progress" title="Your progress" description="Streaks, trends and the sounds to work on." />
         <div className="surface">
           <EmptyState
-            icon={<LockKeyIcon weight="fill" />}
+            icon={<Icon3D name="lock" size={80} />}
             title="Sign in to see your progress"
             description="Scores, streaks and history are part of your account."
             action={<SignInActions />}
@@ -115,7 +114,7 @@ export default function ProgressPage() {
         <PageHeader eyebrow="Progress" title="See how far you’ve come." />
         <Panel>
           <EmptyState
-            icon={<UserCirclePlusIcon weight="fill" />}
+            icon={<Icon3D name="user" size={80} />}
             title="Add your name to track progress"
             description="Scores, streaks and your trouble sounds are saved under your name."
             action={
@@ -174,7 +173,7 @@ export default function ProgressPage() {
       {!isLoading && !hasData && locked && (
         <Panel>
           <EmptyState
-            icon={<UserCirclePlusIcon weight="fill" />}
+            icon={<Icon3D name="user" size={80} />}
             title="This name is in use on another device"
             description="Progress saved under this name belongs to the device that created it. Choose a different name to track your own."
             action={
@@ -189,7 +188,7 @@ export default function ProgressPage() {
       {!isLoading && !hasData && !locked && (
         <Panel>
           <EmptyState
-            icon={<ChartLineUpIcon weight="fill" />}
+            icon={<Icon3D name="chart" size={80} />}
             title="No phrases practised yet"
             description="Record your first phrase and your sounds, scores and streaks will appear here."
             action={

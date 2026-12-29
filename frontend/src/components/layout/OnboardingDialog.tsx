@@ -1,6 +1,6 @@
-import { ChartLineUpIcon, EarIcon, WaveformIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { Icon3D, type Icon3DName } from '@/components/ui/icon-3d'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -10,10 +10,10 @@ import { useSettings, type Goal, type TipLanguage } from '@/store/settings'
 import { NATIVE_LANGUAGES, TIP_LANGUAGES } from './SettingsDialog'
 import { LogoMark } from './Logo'
 
-const FEATURES = [
-  { icon: WaveformIcon, color: 'text-[#0894ff]', title: 'Sound-level feedback', text: 'See exactly which sounds slipped, not just a score.' },
-  { icon: EarIcon, color: 'text-[#c959dd]', title: 'Guided fixes', text: 'Mouth placement, minimal pairs and reference audio for every sound.' },
-  { icon: ChartLineUpIcon, color: 'text-[#ff2e54]', title: 'Visible progress', text: 'Streaks, trends and drills built from your own mistakes.' },
+const FEATURES: { icon: Icon3DName; title: string; text: string }[] = [
+  { icon: 'wave', title: 'Sound-level feedback', text: 'See exactly which sounds slipped, not just a score.' },
+  { icon: 'ear', title: 'Guided fixes', text: 'Mouth placement, minimal pairs and reference audio for every sound.' },
+  { icon: 'chart', title: 'Visible progress', text: 'Streaks, trends and drills built from your own mistakes.' },
 ]
 
 const USERNAME_RE = /^[\p{L}\p{N}_ .'-]{1,40}$/u
@@ -122,9 +122,9 @@ export function OnboardingDialog() {
         ) : (
           <>
             <div className="mt-8 space-y-5">
-              {FEATURES.map(({ icon: IconComp, color, title, text }) => (
+              {FEATURES.map(({ icon, title, text }) => (
                 <div key={title} className="flex gap-4">
-                  <IconComp size={30} weight="duotone" className={`shrink-0 ${color}`} />
+                  <Icon3D name={icon} size={40} />
                   <div>
                     <div className="text-[15px] font-semibold">{title}</div>
                     <div className="text-[13px] leading-snug text-muted-foreground">{text}</div>

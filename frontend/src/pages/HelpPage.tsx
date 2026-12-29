@@ -1,20 +1,12 @@
 import {
   ArrowRightIcon,
-  BriefcaseIcon,
-  ChalkboardTeacherIcon,
-  ChartLineUpIcon,
-  ChatsCircleIcon,
-  ClipboardTextIcon,
-  EarIcon,
   GearSixIcon,
   MagnifyingGlassIcon,
-  MicrophoneIcon,
-  UserCirclePlusIcon,
   UsersThreeIcon,
-  type Icon,
-} from '@phosphor-icons/react'
+  } from '@phosphor-icons/react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { Icon3D, type Icon3DName } from '@/components/ui/icon-3d'
 import { DocLayout, DocSection } from '@/components/site/DocLayout'
 import { useTunedLanguages } from '@/lib/queries'
 import { scrollToHash } from '@/components/site/SiteFooter'
@@ -34,9 +26,9 @@ const TOC = [
   { id: 'troubleshooting', title: 'Troubleshooting' },
 ]
 
-const STEPS: { icon: Icon; title: string; text: ReactNode }[] = [
+const STEPS: { icon: Icon3DName; title: string; text: ReactNode }[] = [
   {
-    icon: UserCirclePlusIcon,
+    icon: 'user',
     title: 'Create a free account',
     text: (
       <>
@@ -45,12 +37,12 @@ const STEPS: { icon: Icon; title: string; text: ReactNode }[] = [
     ),
   },
   {
-    icon: MicrophoneIcon,
+    icon: 'mic',
     title: 'Check your microphone',
     text: 'Allow the microphone when your browser asks, then run the 3-second mic check. A quiet room helps.',
   },
   {
-    icon: ClipboardTextIcon,
+    icon: 'clipboard',
     title: 'Take the 2-minute check-up',
     text: (
       <>
@@ -60,19 +52,19 @@ const STEPS: { icon: Icon; title: string; text: ReactNode }[] = [
     ),
   },
   {
-    icon: ChartLineUpIcon,
+    icon: 'chart',
     title: 'Practise a few minutes a day',
     text: 'Short, daily practice beats one long session. Your streak and goals keep you going.',
   },
 ]
 
-const GUIDES: { id: string; icon: Icon; title: string; text: string }[] = [
-  { id: 'practice', icon: MicrophoneIcon, title: 'Practise sentences', text: 'Every word and sound, checked.' },
-  { id: 'interview', icon: BriefcaseIcon, title: 'Interview prep', text: 'Mock interviews, your CV, group discussions.' },
-  { id: 'speak', icon: ChatsCircleIcon, title: 'Speak freely', text: 'Answer in your own words, IELTS cue cards.' },
-  { id: 'listening', icon: EarIcon, title: 'Listening', text: 'Train your ear; let real people listen to you.' },
-  { id: 'coach', icon: ChalkboardTeacherIcon, title: 'Your coach', text: 'A guided session and voice conversations.' },
-  { id: 'progress', icon: ChartLineUpIcon, title: 'Progress', text: 'Trends, streaks, Day 1 vs Day 30.' },
+const GUIDES: { id: string; icon: Icon3DName; title: string; text: string }[] = [
+  { id: 'practice', icon: 'mic', title: 'Practise sentences', text: 'Every word and sound, checked.' },
+  { id: 'interview', icon: 'briefcase', title: 'Interview prep', text: 'Mock interviews, your CV, group discussions.' },
+  { id: 'speak', icon: 'chat', title: 'Speak freely', text: 'Answer in your own words, IELTS cue cards.' },
+  { id: 'listening', icon: 'ear', title: 'Listening', text: 'Train your ear; let real people listen to you.' },
+  { id: 'coach', icon: 'sparkle', title: 'Your coach', text: 'A guided session and voice conversations.' },
+  { id: 'progress', icon: 'chart', title: 'Progress', text: 'Trends, streaks, Day 1 vs Day 30.' },
 ]
 
 const SHORTCUTS: [string, string[], string][] = [
@@ -244,11 +236,9 @@ export function HelpPage() {
       <DocSection id="getting-started" title="Getting started">
         {/* Cards, not prose: the list keeps its meaning but none of the document list styling. */}
         <ol className="grid list-none gap-3 pl-0 sm:grid-cols-2 [&>li]:m-0">
-          {STEPS.map(({ icon: IconComp, title, text }, i) => (
+          {STEPS.map(({ icon, title, text }, i) => (
             <li key={title} className="flex gap-4 rounded-2xl bg-fill p-5 sm:p-6">
-              <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-primary-soft text-primary">
-                <IconComp size={22} weight="duotone" />
-              </span>
+              <Icon3D name={icon} size={52} />
               <div className="min-w-0">
                 <div className="text-[12.5px] font-semibold tracking-[0.01em] text-subtle tabular-nums">Step {i + 1}</div>
                 <div className="mt-0.5 text-[16.5px] leading-snug font-semibold text-foreground">{title}</div>
@@ -259,7 +249,7 @@ export function HelpPage() {
         </ol>
         <h3>Find your way around</h3>
         <div className="grid gap-2.5 sm:grid-cols-2">
-          {GUIDES.map(({ id, icon: IconComp, title, text }) => (
+          {GUIDES.map(({ id, icon, title, text }) => (
             <a
               key={id}
               href={`#${id}`}
@@ -271,7 +261,7 @@ export function HelpPage() {
               }}
               className="group flex items-center gap-3 rounded-2xl px-4 py-3.5 ring-1 ring-border transition-colors duration-150 hover:bg-fill hover:no-underline"
             >
-              <IconComp size={22} weight="duotone" className="shrink-0 text-primary" />
+              <Icon3D name={icon} size={36} />
               <span className="min-w-0 flex-1 leading-snug">
                 <span className="block text-[15px] font-semibold text-foreground">{title}</span>
                 <span className="mt-0.5 block text-[13.5px] text-muted-foreground">{text}</span>

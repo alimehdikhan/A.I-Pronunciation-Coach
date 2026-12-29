@@ -1,5 +1,6 @@
+import { Icon3D } from '@/components/ui/icon-3d'
 import { useSoundName } from '@/lib/soundNames'
-import { ArrowRightIcon, TargetIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, } from '@phosphor-icons/react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { Pill, SectionLabel } from '@/components/common'
@@ -98,7 +99,7 @@ export function CoachCard({
           {data.language_note && <p className="text-[13px] text-subtle">{data.language_note}</p>}
           {data.one_thing && (
             <div className="flex gap-3 rounded-2xl border border-primary/25 bg-primary-soft p-4">
-              <TargetIcon size={22} weight="fill" className="mt-0.5 shrink-0 text-primary" />
+              <Icon3D name="target" size={30} />
               <div>
                 <div className="text-xs font-semibold text-primary">Change this on your next try</div>
                 <div dir="auto" className="mt-0.5 text-[15px] leading-relaxed font-medium">

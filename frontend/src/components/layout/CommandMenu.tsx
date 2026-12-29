@@ -17,7 +17,7 @@ import { usePractice } from '@/store/practice'
 import { useSettings } from '@/store/settings'
 import { useUI } from '@/store/ui'
 import { NAV } from './nav'
-import { NavTile } from './NavTile'
+import { Icon3D } from '@/components/ui/icon-3d'
 
 /** ⌘K palette: jump to pages, phrases and sounds. */
 export function CommandMenu() {
@@ -45,7 +45,7 @@ export function CommandMenu() {
         <CommandGroup heading="Go to">
           {NAV.map((item) => (
             <CommandItem key={item.to} value={`page ${item.label}`} onSelect={() => run(() => navigate(item.to))}>
-              <NavTile item={item} size={22} />
+              <Icon3D name={item.icon} size={24} />
               {item.label}
             </CommandItem>
           ))}

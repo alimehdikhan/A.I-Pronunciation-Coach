@@ -1,5 +1,6 @@
+import { Icon3D } from '@/components/ui/icon-3d'
 import { useSoundName } from '@/lib/soundNames'
-import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, LockKeyIcon, QuestionIcon, TrendDownIcon, TrendUpIcon, XCircleIcon } from '@phosphor-icons/react'
+import { ArrowClockwiseIcon, ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, QuestionIcon, TrendDownIcon, TrendUpIcon, XCircleIcon } from '@phosphor-icons/react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -384,7 +385,7 @@ export default function CoachPage() {
         <PageHeader eyebrow="Coach" title="Your coach" description="A short guided session built around the sound you need most." />
         <div className="surface">
           <EmptyState
-            icon={<LockKeyIcon weight="fill" />}
+            icon={<Icon3D name="lock" size={80} />}
             title="Sign in to start coaching"
             description="Your coach remembers every sound you attempt, so it needs an account to learn from."
             action={<SignInActions />}
@@ -421,7 +422,7 @@ export default function CoachPage() {
         <div className="surface">
           {error instanceof ApiError && error.code === 'profile_locked' ? (
             <EmptyState
-              icon={<LockKeyIcon weight="fill" />}
+              icon={<Icon3D name="lock" size={80} />}
               title="Sign in again to continue"
               description="This browser is no longer signed in to your account. Sign in and your sounds and history will be right here."
               action={<SignInActions />}

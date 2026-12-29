@@ -1,8 +1,9 @@
-import { ArrowRightIcon, EarIcon, FlagIcon, PlayIcon, SpeakerHighIcon, TrashIcon, UsersThreeIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, FlagIcon, PlayIcon, SpeakerHighIcon, TrashIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toast } from 'sonner'
+import { Icon3D } from '@/components/ui/icon-3d'
 import { SignInActions } from '@/components/auth/SignInGate'
 import { EmptyState, Panel, Pill, SectionLabel } from '@/components/common'
 import {
@@ -260,7 +261,7 @@ function MyRecordings({ username }: { username: string }) {
       ) : !data?.clips.length ? (
         <EmptyState
           className="py-10"
-          icon={<EarIcon weight="duotone" />}
+          icon={<Icon3D name="ear" size={80} />}
           title="Nothing shared yet"
           description="After a practice attempt, tap “Ask real listeners” under your results. Other learners hear it and type what they heard."
           action={
@@ -301,7 +302,7 @@ export function RealListeners() {
   if (!signedIn || !username) {
     return (
       <Panel className="p-8 text-center">
-        <EarIcon size={36} weight="duotone" className="mx-auto text-primary" />
+        <Icon3D name="ear" size={60} className="mx-auto" />
         <h3 className="mt-3 text-[18px] font-semibold">Would a real person understand you?</h3>
         <p className="mx-auto mt-1.5 max-w-md text-[15px] text-muted-foreground">
           Signed-in learners hear each other’s practice sentences and type what they heard. Sign in to take part.

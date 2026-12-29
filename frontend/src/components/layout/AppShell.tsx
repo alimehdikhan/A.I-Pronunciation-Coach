@@ -1,7 +1,6 @@
 import {
   CaretUpDownIcon,
   DotsThreeCircleIcon,
-  FireIcon,
   GearSixIcon,
   MagnifyingGlassIcon,
   MoonIcon,
@@ -27,7 +26,7 @@ import { Background } from './Background'
 import { HealthPill } from './HealthPill'
 import { Logo, LogoMark } from './Logo'
 import { NAV } from './nav'
-import { NavTile } from './NavTile'
+import { Icon3D } from '@/components/ui/icon-3d'
 
 // Overlays aren't needed for first paint; load them on demand.
 const CommandMenu = lazy(() => import('./CommandMenu').then((m) => ({ default: m.CommandMenu })))
@@ -117,7 +116,7 @@ function StreakCard() {
       className="mx-3 block rounded-xl bg-fill p-3.5 outline-none transition-colors hover:bg-fill-strong focus-visible:ring-2 focus-visible:ring-ring/50"
     >
       <div className="flex items-center gap-2">
-        <FireIcon size={18} weight="fill" className={streak ? 'text-[#ff9500]' : 'text-subtle'} />
+        <Icon3D name="fire" size={22} className={streak ? undefined : 'opacity-50 grayscale'} />
         <span className="text-[14px] font-semibold tabular-nums">
           {streak} {streak === 1 ? 'day' : 'days'}
         </span>
@@ -213,7 +212,7 @@ function Sidebar() {
                     transition={{ type: 'spring', bounce: 0.12, duration: 0.45 }}
                   />
                 )}
-                <NavTile item={item} className="relative" />
+                <Icon3D name={item.icon} className="relative -mx-px" />
                 <span className="relative">{item.label}</span>
               </div>
             )}
@@ -297,11 +296,11 @@ function TabBar() {
   return (
     <nav aria-label="Main" className="material fixed inset-x-0 bottom-0 z-30 border-t border-border pb-[env(safe-area-inset-bottom)] lg:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-5">
-        {TABS.map(({ to, short, icon: IconComp }) => (
+        {TABS.map(({ to, short, icon }) => (
           <NavLink key={to} to={to} end={to === '/practice'} className={tab}>
             {({ isActive }) => (
               <>
-                <IconComp size={24} weight={isActive ? 'fill' : 'regular'} className={tone(isActive)} />
+                <Icon3D name={icon} size={26} className={cn('transition-opacity duration-150', !isActive && 'opacity-60')} />
                 <span className={cn('text-[11px] font-medium', tone(isActive))}>{short}</span>
               </>
             )}
@@ -317,7 +316,7 @@ function TabBar() {
           <DropdownMenuContent side="top" align="end" sideOffset={10} className="w-56">
             {MORE.map((item) => (
               <DropdownMenuItem key={item.to} onSelect={() => navigate(item.to)} className="h-11 gap-3 text-[15px]">
-                <NavTile item={item} size={26} /> {item.label}
+                <Icon3D name={item.icon} size={28} /> {item.label}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

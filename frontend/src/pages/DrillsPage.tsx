@@ -1,5 +1,6 @@
+import { Icon3D } from '@/components/ui/icon-3d'
 import { describeSound } from '@/lib/plain'
-import { ArrowRightIcon, CheckCircleIcon, SparkleIcon, XCircleIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, CheckCircleIcon, XCircleIcon } from '@phosphor-icons/react'
 import { useMutation } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -196,7 +197,7 @@ function PairChallenge({ phoneme }: { phoneme: PhonemeDetail }) {
             exit={{ opacity: 0 }}
             className="ring-ai mt-6 flex items-center gap-3 rounded-2xl p-4"
           >
-            <SparkleIcon size={24} weight="fill" className="shrink-0 text-[#c959dd]" />
+            <Icon3D name="sparkle" size={32} />
             <div className="text-[15px]">
               <div className="font-semibold">All pairs clear!</div>
               <div className="text-muted-foreground">Lock it in by practising the full sentence.</div>
